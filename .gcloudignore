@@ -1,0 +1,17 @@
+.git/
+.github/
+.env
+.env.*
+.dev.vars
+.wrangler/
+.firebaserc
+tests/
+docs/
+coverage/
+.DS_Store
+*.log
+*.map
+*.d.ts
+*.tsbuildinfo
+node_modules/.cache/
+.cache/

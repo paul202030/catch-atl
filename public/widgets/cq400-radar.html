@@ -262,8 +262,13 @@
     if (!lastData || !net) return;
     const pill = document.getElementById('status-pill');
     const isDemo = lastData.mode === 'demo';
-    pill.textContent = isDemo ? (lastData.reason === 'key_pending' ? 'Simulated · key pending' : 'Simulated demo') : 'Live';
-    pill.className = isDemo ? 'pill' : 'pill live';
+    const isClosed = lastData.reason === 'service_closed';
+    pill.textContent = isClosed
+      ? 'Live · Overnight'
+      : isDemo
+        ? (lastData.reason === 'key_pending' ? 'Simulated · key pending' : 'Simulated demo')
+        : 'Live';
+    pill.className = isDemo || isClosed ? 'pill' : 'pill live';
 
     const grouped = groupTrains(lastData.rows || [], net);
     const byId = new Map(grouped.map((t) => [t.trainId, t]));
@@ -276,7 +281,9 @@
 
     const el = document.getElementById('radar-list');
     if (!items.length) {
-      el.innerHTML = `<div class="empty">No active CQ400 spotted on ${filter === 'ALL' ? 'the network' : CAP(filter) + ' Line'} right now. Blue Line (1xx) trains appear after 2 rider reports.</div>`;
+      el.innerHTML = isClosed
+        ? `<div class="empty">Rail service is currently closed (overnight or holiday schedule). Live CQ400 trains appear automatically once service begins — or add <code>?demo=1</code> to preview.</div>`
+        : `<div class="empty">No active CQ400 spotted on ${filter === 'ALL' ? 'the network' : CAP(filter) + ' Line'} right now. Blue Line (1xx) trains appear after 2 rider reports.</div>`;
     } else {
       el.innerHTML = items.map(({ n, t }) => {
         const lineKey = t?.line || n.line || 'GOLD';

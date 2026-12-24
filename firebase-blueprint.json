@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "Cq400Report": {
+      "title": "CQ400 Train Report",
+      "description": "Server-owned record aggregating anonymized rider sightings for a single train ID within a 6-hour window.",
+      "type": "object",
+      "properties": {
+        "trainId": {
+          "type": "string",
+          "description": "Rail train identifier (e.g. 404, 305, 106).",
+          "maxLength": 12,
+          "pattern": "^[0-9A-Za-z-]+$"
+        },
+        "line": {
+          "type": ["string", "null"],
+          "description": "Optional line code (RED, GOLD, BLUE, GREEN).",
+          "maxLength": 8
+        },
+        "reporters": {
+          "type": "object",
+          "description": "Map of truncated SHA-256 reporter hashes to epoch millisecond timestamps."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server timestamp of the last sighting update."
+        }
+      },
+      "required": ["trainId", "reporters", "updatedAt"]
+    },
+    "RateLimitBucket": {
+      "title": "Reporter Rate Limit Bucket",
+      "description": "Server-owned sliding-window timestamp bucket keyed by truncated SHA-256 client hash.",
+      "type": "object",
+      "properties": {
+        "timestamps": {
+          "type": "array",
+          "description": "Epoch millisecond timestamps of reports within the last hour (max 5)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["timestamps", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/cq400_reports/{trainId}": {
+      "schema": "Cq400Report",
+      "description": "Server-only CQ400 sightings store accessed exclusively via firebase-admin."
+    },
+    "/cq400_rate_limits/{reporterHash}": {
+      "schema": "RateLimitBucket",
+      "description": "Server-only per-client rate limiting store accessed exclusively via firebase-admin."
+    }
+  }
+}

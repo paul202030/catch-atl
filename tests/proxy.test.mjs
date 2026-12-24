@@ -133,3 +133,60 @@ test('GET /api/health never leaks the API key', async () => {
   assert.ok(body.knownCq400Ids.includes('404'));
   assert.ok(body.knownCq400Ids.includes('305'));
 });
+
+test('GET /api/arrivals detects MARTA overnight DevelopersRailElement 500 as service_closed', async () => {
+  const errPayload = {
+    ErrorCode: '500',
+    ErrorMessage: 'Internal server error',
+    ErrorDetails: "An error occurred while converting json to xml: Target element 'DevelopersRailElement' is not nillable, but input member/item in JSON has value 'null'.",
+  };
+  const fakeFetch = async () => new Response(JSON.stringify(errPayload), { status: 500 });
+  const handler = createProxyHandler({ net, cq400Seed, fetchImpl: fakeFetch, nowImpl: () => Date.UTC(2026, 11, 24, 10, 0, 0) });
+
+  const body = await (await handler(new Request('http://localhost/api/arrivals'), { MARTA_API_KEY: 'live-key' })).json();
+  assert.equal(body.mode, 'live');
+  assert.equal(body.reason, 'service_closed');
+  assert.deepEqual(body.rows, []);
+  assert.deepEqual(body.newTrains, []);
+
+  // ?demo=1 still lets overnight visitors preview simulated trains
+  const demo = await (await handler(new Request('http://localhost/api/arrivals?demo=1'), { MARTA_API_KEY: 'live-key' })).json();
+  assert.equal(demo.mode, 'demo');
+  assert.equal(demo.reason, 'forced_demo');
+  assert.ok(demo.rows.length > 0);
+});
+
+test('createProxyHandler uses storeOverride when provided', async () => {
+  const fakeStore = {
+    calledAdd: 0,
+    async addReport() { this.calledAdd++; return { limited: false, count: 2 }; },
+    async getReports() { return new Map([['120', { line: 'BLUE', count: 2 }]]); },
+  };
+  const fakeRows = [
+    {
+      STATION: 'FIVE POINTS STATION',
+      LINE: 'BLUE',
+      DIRECTION: 'W',
+      DESTINATION: 'H.E. Holmes',
+      TRAIN_ID: '120',
+      WAITING_SECONDS: '45',
+      IS_REALTIME: 'true',
+      DELAY: 'T0S',
+      LATITUDE: '33.7539',
+      LONGITUDE: '-84.3915',
+    },
+  ];
+  const fakeFetch = async () => new Response(JSON.stringify(fakeRows), { status: 200 });
+  const handler = createProxyHandler({ net, cq400Seed, storeOverride: fakeStore, fetchImpl: fakeFetch });
+
+  const res = await (await handler(new Request('http://localhost/api/new-train', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trainId: '120', line: 'BLUE' }),
+  }), { MARTA_API_KEY: 'live-key' })).json();
+  assert.equal(fakeStore.calledAdd, 1);
+  assert.equal(res.confirmed, true);
+
+  const cq = await (await handler(new Request('http://localhost/api/cq400'), { MARTA_API_KEY: 'live-key' })).json();
+  assert.ok(cq.trains.some((t) => t.trainId === '120' && t.source === 'riders'));
+});

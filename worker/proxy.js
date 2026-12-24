@@ -40,14 +40,13 @@ async function hashClient(ip, salt = 'catch-atl') {
 
 /**
  * In-memory default store (works per-isolate on Workers or single-process on Node).
- * When env.REPORTS_KV (Cloudflare KV namespace) is bound, reports persist across isolates.
+ * When env.REPORTS_KV (Cloudflare KV) or storeOverride (e.g. Firestore) is provided, reports persist.
  */
 function createMemoryStore() {
   const reports = new Map(); // trainId -> { line, reporters: Map<hash, ts> }
   const rateLimits = new Map(); // reporterHash -> number[]
   return {
     async addReport(trainId, line, reporterHash, nowMs) {
-      // Rate limit check
       const recent = (rateLimits.get(reporterHash) || []).filter((t) => nowMs - t < RATE_LIMIT_WINDOW_MS);
       if (recent.length >= RATE_LIMIT_MAX) {
         return { limited: true, count: 0 };
@@ -122,34 +121,59 @@ function createKvStore(kv, fallback) {
 /**
  * Factory creating a reusable API handler with isolated cache/state (easy to unit test).
  */
-export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, nowImpl = () => Date.now() } = {}) {
+export function createProxyHandler({
+  net,
+  cq400Seed = null,
+  storeOverride = null,
+  fetchImpl = fetch,
+  nowImpl = () => Date.now(),
+} = {}) {
   const memStore = createMemoryStore();
   const lastSeenMap = new Map();
   let cache = { at: 0, payload: null };
 
-  async function buildArrivalsPayload(env = {}) {
+  function pickStore(env) {
+    if (storeOverride) return storeOverride;
+    return createKvStore(env.REPORTS_KV, memStore);
+  }
+
+  function buildDemoPayload(nowMs, knownIds, reason, error = null) {
+    return {
+      mode: 'demo',
+      reason,
+      fetchedAt: new Date(nowMs).toISOString(),
+      rows: normalizeRows(demoRows(nowMs, net), net),
+      newTrains: demoNewTrains(nowMs, net),
+      knownIds,
+      error,
+    };
+  }
+
+  async function buildArrivalsPayload(env = {}, { forceDemo = false } = {}) {
     const nowMs = nowImpl();
+    const knownMap = parseKnownIds(env.KNOWN_CQ400_IDS, cq400Seed);
+    const knownIds = [...knownMap.keys()];
+
+    if (forceDemo) {
+      return buildDemoPayload(nowMs, knownIds, 'forced_demo');
+    }
+
     if (cache.payload && nowMs - cache.at < CACHE_TTL_MS) {
       return cache.payload;
     }
 
     const key = String(env.MARTA_API_KEY ?? '').trim();
-    const knownMap = parseKnownIds(env.KNOWN_CQ400_IDS, cq400Seed);
-    const knownIds = [...knownMap.keys()];
-    const store = createKvStore(env.REPORTS_KV, memStore);
-    const reports = await store.getReports(nowMs);
+    const store = pickStore(env);
+    let reports = new Map();
+    try {
+      reports = await store.getReports(nowMs);
+    } catch {
+      reports = await memStore.getReports(nowMs);
+    }
     const fetchedAt = new Date(nowMs).toISOString();
 
     if (!key) {
-      const payload = {
-        mode: 'demo',
-        reason: 'no_key',
-        fetchedAt,
-        rows: normalizeRows(demoRows(nowMs, net), net),
-        newTrains: demoNewTrains(nowMs, net),
-        knownIds,
-        error: null,
-      };
+      const payload = buildDemoPayload(nowMs, knownIds, 'no_key');
       cache = { at: nowMs, payload };
       return payload;
     }
@@ -162,43 +186,49 @@ export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, n
         signal: AbortSignal.timeout(8000),
       });
     } catch {
-      const payload = {
-        mode: 'demo',
-        reason: 'upstream_error',
-        fetchedAt,
-        rows: normalizeRows(demoRows(nowMs, net), net),
-        newTrains: demoNewTrains(nowMs, net),
+      const payload = buildDemoPayload(
+        nowMs,
         knownIds,
-        error: 'Live MARTA feed timed out. Showing simulated trains until it responds.',
-      };
+        'upstream_error',
+        'Live MARTA feed timed out. Showing simulated trains until it responds.',
+      );
       cache = { at: nowMs, payload };
       return payload;
     }
 
     if (upstreamRes.status === 400 || upstreamRes.status === 401 || upstreamRes.status === 403) {
-      const payload = {
-        mode: 'demo',
-        reason: 'key_pending',
-        fetchedAt,
-        rows: normalizeRows(demoRows(nowMs, net), net),
-        newTrains: demoNewTrains(nowMs, net),
-        knownIds,
-        error: null,
-      };
+      const payload = buildDemoPayload(nowMs, knownIds, 'key_pending');
       cache = { at: nowMs, payload };
       return payload;
     }
 
     if (!upstreamRes.ok) {
-      const payload = {
-        mode: 'demo',
-        reason: 'upstream_error',
-        fetchedAt,
-        rows: normalizeRows(demoRows(nowMs, net), net),
-        newTrains: demoNewTrains(nowMs, net),
+      let errText = '';
+      try {
+        errText = await upstreamRes.text();
+      } catch {
+        errText = '';
+      }
+      // MARTA's ESB returns HTTP 500 with "DevelopersRailElement ... value 'null'" when zero trains are running (overnight / holiday shutdown).
+      if (upstreamRes.status === 500 && (errText.includes('DevelopersRailElement') || errText.includes("value 'null'"))) {
+        const payload = {
+          mode: 'live',
+          reason: 'service_closed',
+          fetchedAt,
+          rows: [],
+          newTrains: [],
+          knownIds,
+          error: 'MARTA rail is currently closed (overnight or holiday schedule). Live trains will appear automatically once service begins.',
+        };
+        cache = { at: nowMs, payload };
+        return payload;
+      }
+      const payload = buildDemoPayload(
+        nowMs,
         knownIds,
-        error: `MARTA feed returned HTTP ${upstreamRes.status}. Showing simulated trains.`,
-      };
+        'upstream_error',
+        `MARTA feed returned HTTP ${upstreamRes.status}. Showing simulated trains.`,
+      );
       cache = { at: nowMs, payload };
       return payload;
     }
@@ -211,15 +241,11 @@ export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, n
     }
 
     if (!Array.isArray(raw)) {
-      const payload = {
-        mode: 'demo',
-        reason: raw && raw.ErrorCode ? 'key_pending' : 'upstream_error',
-        fetchedAt,
-        rows: normalizeRows(demoRows(nowMs, net), net),
-        newTrains: demoNewTrains(nowMs, net),
+      const payload = buildDemoPayload(
+        nowMs,
         knownIds,
-        error: null,
-      };
+        raw && raw.ErrorCode ? 'key_pending' : 'upstream_error',
+      );
       cache = { at: nowMs, payload };
       return payload;
     }
@@ -254,9 +280,10 @@ export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, n
 
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
+    const forceDemo = url.searchParams.get('demo') === '1';
 
     if (path === '/api/health' && request.method === 'GET') {
-      const payload = await buildArrivalsPayload(env);
+      const payload = await buildArrivalsPayload(env, { forceDemo });
       const knownMap = parseKnownIds(env.KNOWN_CQ400_IDS, cq400Seed);
       return json({
         ok: true,
@@ -270,12 +297,12 @@ export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, n
     }
 
     if (path === '/api/arrivals' && request.method === 'GET') {
-      const payload = await buildArrivalsPayload(env);
-      return json(payload, 200, { 'Cache-Control': 'public, max-age=10' });
+      const payload = await buildArrivalsPayload(env, { forceDemo });
+      return json(payload, 200, { 'Cache-Control': forceDemo ? 'no-store' : 'public, max-age=10' });
     }
 
     if (path === '/api/cq400' && request.method === 'GET') {
-      const payload = await buildArrivalsPayload(env);
+      const payload = await buildArrivalsPayload(env, { forceDemo });
       const trains = groupTrains(payload.rows, net);
       const byId = new Map(trains.map((t) => [t.trainId, t]));
       const knownMap = parseKnownIds(env.KNOWN_CQ400_IDS, cq400Seed);
@@ -296,11 +323,12 @@ export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, n
         mode: payload.mode,
         reason: payload.reason,
         fetchedAt: payload.fetchedAt,
+        error: payload.error,
         fleet: cq400Seed?.fleet ?? null,
         knownTrains: [...knownMap.values()],
         corridorNotes: cq400Seed?.corridorNotes ?? null,
         trains: active,
-      }, 200, { 'Cache-Control': 'public, max-age=10' });
+      }, 200, { 'Cache-Control': forceDemo ? 'no-store' : 'public, max-age=10' });
     }
 
     if (path === '/api/new-train' && request.method === 'POST') {
@@ -323,13 +351,12 @@ export function createProxyHandler({ net, cq400Seed = null, fetchImpl = fetch, n
         || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim()
         || 'local';
       const reporterHash = await hashClient(ip);
-      const store = createKvStore(env.REPORTS_KV, memStore);
+      const store = pickStore(env);
       const nowMs = nowImpl();
       const res = await store.addReport(trainId, line || null, reporterHash, nowMs);
       if (res.limited) {
         return json({ error: 'Rate limit exceeded. Try again later.' }, 429);
       }
-      // Bust arrivals cache so newly confirmed CQ400 appears promptly.
       cache = { at: 0, payload: null };
       return json({
         ok: true,

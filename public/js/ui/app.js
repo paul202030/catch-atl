@@ -133,7 +133,9 @@ function renderLists() {
   const modeLabel = !st.data
     ? 'No data'
     : !demo
-      ? 'Live'
+      ? st.data.reason === 'service_closed'
+        ? 'Live · Overnight'
+        : 'Live'
       : st.data.reason === 'key_pending'
         ? 'Simulated · key activating'
         : 'Demo data';

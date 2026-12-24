@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection cq400_reports (ID: trainId ^[0-9A-Za-z-]{1,12}$):
+//   fields: trainId (string, required), line (string|null, optional),
+//   reporters (map<string, number>, required — hashed IP -> epoch ms), updatedAt (timestamp, required).
+// - Collection cq400_rate_limits (ID: reporterHash):
+//   fields: timestamps (list<number>, required — recent report epochs), updatedAt (timestamp, required).
+//
+// Access Matrix:
+// Both collections are strictly server-owned and accessed solely by the backend API proxy
+// (server.mjs) using the Firebase Admin SDK (which bypasses client Security Rules).
+// The browser app and embeddable widgets only communicate with /api/* endpoints and never
+// access Firestore directly.
+// - cq400_reports: get/list/create/update/delete -> backend Admin SDK only (deny all clients)
+// - cq400_rate_limits: get/list/create/update/delete -> backend Admin SDK only (deny all clients)
+// - All other paths: default deny all clients.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /cq400_reports/{trainId} {
+      allow read, write: if false;
+    }
+
+    match /cq400_rate_limits/{reporterHash} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

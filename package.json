@@ -15,5 +15,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/paul202030/catch-atl.git"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
   }
 }

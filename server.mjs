@@ -1,5 +1,7 @@
-// Zero-dependency Node 22 server for Catch ATL.
+// Node.js 22 server for Catch ATL.
 // Reads optional .env file, serves ./public static files, and routes /api/* to worker/proxy.js.
+// When FIRESTORE_DATABASE_ID (or firebase-applet-config.json) is present in a Google Cloud runtime,
+// rider CQ400 sightings and rate limits persist in Firestore via firebase-admin.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -8,6 +10,9 @@ import { createProxyHandler } from './worker/proxy.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
+const REPORT_WINDOW_MS = 6 * 60 * 60 * 1000;
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const RATE_LIMIT_MAX = 5;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -42,11 +47,85 @@ async function loadDotEnv() {
   }
 }
 
+async function initFirestoreStore() {
+  let fileCfg = {};
+  try {
+    fileCfg = JSON.parse(await fs.readFile(path.join(ROOT, 'firebase-applet-config.json'), 'utf8'));
+  } catch {
+    // Optional local config
+  }
+  const databaseId = process.env.FIRESTORE_DATABASE_ID || fileCfg.firestoreDatabaseId || '';
+  const projectId = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || fileCfg.projectId || '';
+  const inCloud = Boolean(process.env.K_SERVICE || process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS);
+  if (!databaseId || !projectId || !inCloud) return null;
+
+  try {
+    const { initializeApp, getApps } = await import('firebase-admin/app');
+    const { getFirestore, FieldValue } = await import('firebase-admin/firestore');
+    const app = getApps().length ? getApps()[0] : initializeApp({ projectId });
+    const db = getFirestore(app, databaseId);
+
+    return {
+      async addReport(trainId, line, reporterHash, nowMs) {
+        const rateRef = db.collection('cq400_rate_limits').doc(reporterHash);
+        const rateSnap = await rateRef.get();
+        const prevTs = Array.isArray(rateSnap.data()?.timestamps) ? rateSnap.data().timestamps : [];
+        const recent = prevTs.filter((t) => typeof t === 'number' && nowMs - t < RATE_LIMIT_WINDOW_MS);
+        if (recent.length >= RATE_LIMIT_MAX) {
+          return { limited: true, count: 0 };
+        }
+        recent.push(nowMs);
+        await rateRef.set({
+          timestamps: recent,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        const reportRef = db.collection('cq400_reports').doc(trainId);
+        const reportSnap = await reportRef.get();
+        const existing = reportSnap.exists ? reportSnap.data() : {};
+        const reporters = {};
+        for (const [h, ts] of Object.entries(existing.reporters || {})) {
+          if (typeof ts === 'number' && nowMs - ts <= REPORT_WINDOW_MS) {
+            reporters[h] = ts;
+          }
+        }
+        reporters[reporterHash] = nowMs;
+        await reportRef.set({
+          trainId,
+          line: line || existing.line || null,
+          reporters,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return { limited: false, count: Object.keys(reporters).length };
+      },
+
+      async getReports(nowMs) {
+        const out = new Map();
+        const snap = await db.collection('cq400_reports').limit(100).get();
+        for (const doc of snap.docs) {
+          const data = doc.data() || {};
+          const activeCount = Object.values(data.reporters || {}).filter(
+            (ts) => typeof ts === 'number' && nowMs - ts <= REPORT_WINDOW_MS,
+          ).length;
+          if (activeCount > 0) {
+            out.set(doc.id, { line: data.line || null, count: activeCount });
+          }
+        }
+        return out;
+      },
+    };
+  } catch (err) {
+    console.warn('Firestore store unavailable, using in-memory store:', err?.message || err);
+    return null;
+  }
+}
+
 await loadDotEnv();
 
 const net = JSON.parse(await fs.readFile(path.join(PUBLIC, 'data/network.json'), 'utf8'));
 const cq400Seed = JSON.parse(await fs.readFile(path.join(PUBLIC, 'data/cq400.json'), 'utf8'));
-const handleApi = createProxyHandler({ net, cq400Seed });
+const storeOverride = await initFirestoreStore();
+const handleApi = createProxyHandler({ net, cq400Seed, storeOverride });
 
 const env = {
   MARTA_API_KEY: process.env.MARTA_API_KEY || '',
@@ -119,8 +198,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const port = Number(process.env.PORT || 8787);
-server.listen(port, '0.0.0.0', () => {
+const port = Number(process.env.PORT || 8080);
+const bindHost = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+server.listen(port, bindHost, () => {
   const hasKey = Boolean(env.MARTA_API_KEY);
-  console.log(`Catch ATL running on http://localhost:${port} (${hasKey ? 'MARTA key loaded' : 'demo mode — no MARTA_API_KEY set'})`);
+  console.log(`Catch ATL running on http://localhost:${port} (${hasKey ? 'MARTA key loaded' : 'demo mode — no MARTA_API_KEY set'}${storeOverride ? ', shared store active' : ''})`);
 });

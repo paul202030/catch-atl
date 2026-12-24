@@ -22,8 +22,9 @@ async function buildStaticDemo(net, reason = 'static_preview') {
 
 export async function getArrivals(net) {
   if (localDemo) return buildStaticDemo(net, 'static_preview');
+  const qs = new URLSearchParams(location.search).get('demo') === '1' ? '?demo=1' : '';
   try {
-    const res = await fetch('api/arrivals', { signal: AbortSignal.timeout(12000) });
+    const res = await fetch(`api/arrivals${qs}`, { signal: AbortSignal.timeout(12000) });
     if (res.status === 404) {
       canReport = false;
       return buildStaticDemo(net, 'static_preview');

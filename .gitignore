@@ -3,7 +3,10 @@
 !.env.example
 .dev.vars
 .wrangler/
+.firebaserc
+firebase-applet-config.json
 node_modules/
+bun.lock*
 coverage/
 .DS_Store
 *.log

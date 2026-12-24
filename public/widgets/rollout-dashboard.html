@@ -162,6 +162,14 @@
     </div>
   </section>
 
+  <section class="card" id="live-cq-card" aria-label="Live CQ400 status">
+    <div class="card-head" style="margin-bottom:8px">
+      <h2>Active CQ400s Right Now</h2>
+      <span id="live-cq-pill" style="font-size:12px;color:var(--muted);font-weight:700">Checking live feed…</span>
+    </div>
+    <div id="live-cq-body" style="font-size:13px;color:var(--muted)">Loading live train data…</div>
+  </section>
+
   <section class="card">
     <div class="card-head">
       <h2>Fleet Trajectory: Three Delivery Speeds</h2>
@@ -330,7 +338,46 @@
     drawChart();
   });
 
+  async function loadLiveCq400() {
+    const pill = document.getElementById('live-cq-pill');
+    const body = document.getElementById('live-cq-body');
+    const COLOR = { RED: 'var(--red)', GOLD: 'var(--gold)', BLUE: 'var(--blue)', GREEN: 'var(--green)' };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    try {
+      const qs = params.get('demo') === '1' ? '?demo=1' : '';
+      const res = await fetch(`../api/cq400${qs}`, { signal: AbortSignal.timeout(7000) });
+      if (!res.ok) throw new Error('offline');
+      const data = await res.json();
+      const closed = data.reason === 'service_closed';
+      const demo = data.mode === 'demo';
+      pill.textContent = closed ? 'Live · Overnight' : demo ? (data.reason === 'key_pending' ? 'Simulated · key pending' : 'Simulated demo') : 'Live';
+      if (closed) {
+        body.innerHTML = 'Rail service is currently closed (overnight or holiday schedule). Live trains will appear here automatically once service begins — or add <code>?demo=1</code> to preview.';
+        return;
+      }
+      const trains = data.trains || [];
+      if (!trains.length) {
+        body.textContent = 'No known or rider-confirmed CQ400 trains are broadcasting in the live feed right now.';
+        return;
+      }
+      body.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px">${trains.map((t) => {
+        const c = COLOR[t.line] || 'var(--ink)';
+        const st = t.next ? `next ${esc(t.next.stationId).replace(/-/g, ' ')}` : t.lastStationId ? `last seen ${esc(t.lastStationId).replace(/-/g, ' ')}` : 'in service';
+        const src = t.source === 'known' ? 'Known ID' : t.source === 'riders' ? `${t.reports} rider tags` : 'Demo';
+        return `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-size:12.5px">
+          <i style="width:8px;height:8px;border-radius:50%;background:${c};display:inline-block"></i>
+          <strong>#${esc(t.trainId)}</strong> ${esc(t.line || '')} · ${st} <span style="color:var(--muted)">(${esc(src)})</span>
+        </span>`;
+      }).join('')}</div>`;
+    } catch {
+      pill.textContent = 'Static view';
+      body.textContent = 'Connect this dashboard to the Catch ATL backend proxy to display active CQ400 positions here.';
+    }
+  }
+
   drawChart();
+  loadLiveCq400();
+  setInterval(() => { if (!document.hidden) loadLiveCq400(); }, 30000);
 </script>
 </body>
 </html>

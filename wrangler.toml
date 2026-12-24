@@ -1,0 +1,20 @@
+name = "catch-atl"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+# Comma-separated confirmed CQ400 train IDs merged with public/data/cq400.json
+KNOWN_CQ400_IDS = "404,305"
+
+# Set your MARTA Rail API key securely (never commit it):
+#   npx wrangler secret put MARTA_API_KEY
+
+# Optional: uncomment after creating a KV namespace to persist rider reports across isolates:
+#   npx wrangler kv namespace create REPORTS_KV
+# [[kv_namespaces]]
+# binding = "REPORTS_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

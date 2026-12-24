@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-24",
+  "fleet": {
+    "model": "Stadler CQ400",
+    "ordered": 56,
+    "inService": 4,
+    "delivered": 12,
+    "firstServiceDate": "2026-12-15"
+  },
+  "knownTrains": [
+    {
+      "trainId": "404",
+      "line": "RED",
+      "corridor": "NS",
+      "route": "North Springs ↔ Airport / Lindbergh",
+      "verifiedBy": "community",
+      "note": "Confirmed CQ400 train ID on Red Line (North–South)."
+    },
+    {
+      "trainId": "305",
+      "line": "GOLD",
+      "corridor": "NS",
+      "route": "Doraville ↔ Airport",
+      "verifiedBy": "community",
+      "note": "Confirmed CQ400 train ID on Gold Line (North–South)."
+    }
+  ],
+  "corridorNotes": {
+    "NS": "North–South CQ400 train IDs #404 (Red / North Springs) and #305 (Gold / Doraville) are pre-seeded.",
+    "EW": "East–West Blue Line (1xx series) CQ400 IDs are not pre-seeded yet — spotted via 2+ rider confirmations or community pull requests.",
+    "GREEN": "Green Line (2xx series) does not run 4-car CQ400 trains yet because Bankhead's platform only fits 2-car trains."
+  }
+}

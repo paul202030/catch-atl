@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Station Leave-Now Card — Catch ATL Widget</title>
+<meta name="description" content="Embeddable station departure and walk-timing card for Atlanta rail riders. Not affiliated with MARTA.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #141618);
+    --ink: light-dark(#16181a, #f3f2ee);
+    --muted: light-dark(#5a5f63, #9da2a6);
+    --rule: light-dark(#e1e2df, #2e3236);
+    --pink: light-dark(#c2186b, #ff7db5);
+    --field: #16181a;
+    --on: #ffffff;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    padding: 0;
+  }
+  .hero {
+    background: var(--field);
+    color: var(--on);
+    padding: 16px 16px 14px;
+    transition: background-color .35s;
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.92;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    border: 1px solid currentColor;
+  }
+  .verdict {
+    font-size: clamp(28px, 8vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    margin-top: 8px;
+  }
+  .sub {
+    font-size: 13px;
+    margin-top: 5px;
+    opacity: 0.92;
+  }
+  .cq-banner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.22);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .cq-banner svg { width: 13px; height: 13px; fill: #ff7db5; flex: none; }
+  .rows { padding: 8px 16px 10px; }
+  .row {
+    display: grid;
+    grid-template-columns: 6px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+  }
+  .row + .row { border-top: 1px solid var(--rule); }
+  .bar { width: 6px; height: 28px; border-radius: 2px; }
+  .dest { font-weight: 700; font-size: 14px; }
+  .info { font-size: 12px; color: var(--muted); }
+  .star-inline { color: var(--pink); font-weight: 700; }
+  .eta {
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 16px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--rule);
+  }
+  .foot a { color: var(--ink); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+  <section id="hero" class="hero">
+    <div class="hero-top">
+      <span id="station-label">Five Points · Northbound</span>
+      <span id="mode-badge" class="badge">Loading</span>
+    </div>
+    <p id="verdict" class="verdict">Finding trains</p>
+    <p id="why" class="sub"></p>
+    <div id="cq-banner" class="cq-banner" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.2 7.3 7.8.7-5.9 5.2 1.7 7.8L12 17.9 5.2 22l1.7-7.8L1 9l7.8-.7z"/></svg>
+      <span id="cq-text"></span>
+    </div>
+  </section>
+  <div id="rows" class="rows"></div>
+  <div class="foot">
+    <span id="walk-info">5 min walk · Unofficial</span>
+    <a href="../index.html" target="_top">Catch ATL &rarr;</a>
+  </div>
+
+<script type="module">
+  import { normalizeRows } from '../js/core/feed.js';
+  import { stationById } from '../js/core/network.js';
+  import { arrivalsAt } from '../js/core/arrivals.js';
+  import { nudge } from '../js/core/nudge.js';
+
+  const params = new URLSearchParams(location.search);
+  const theme = params.get('theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+
+  const stationId = params.get('station') || 'five-points';
+  const dirParam = (params.get('dir') || 'N').toUpperCase();
+  const walkMin = Math.min(45, Math.max(1, Number(params.get('walk')) || 5));
+
+  const DIR = { N: 'Northbound', S: 'Southbound', E: 'Eastbound', W: 'Westbound' };
+  const FIELD = { RED: ['#b51c25', '#fff'], GOLD: ['#e2b130', '#16181a'], BLUE: ['#005f94', '#fff'], GREEN: ['#00703a', '#fff'] };
+  const COLOR = { RED: '#ce242b', GOLD: '#d4a723', BLUE: '#0075b2', GREEN: '#009b4a' };
+  const CAP = (s) => s ? s[0] + s.slice(1).toLowerCase() : '';
+  const wait = (s) => (s < 45 ? 'Now' : s < 90 ? '1 min' : `${Math.round(s / 60)} min`);
+  const mins = (s) => Math.max(0, Math.floor(s / 60));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  let net = null;
+
+  async function fetchData() {
+    try {
+      const res = await fetch('../api/arrivals', { signal: AbortSignal.timeout(8000) });
+      if (res.ok) return await res.json();
+    } catch { /* fallback */ }
+    const { demoRows, demoNewTrains } = await import('../js/core/demo.js');
+    const now = Date.now();
+    return {
+      mode: 'demo',
+      reason: 'static_preview',
+      fetchedAt: new Date(now).toISOString(),
+      rows: normalizeRows(demoRows(now, net), net),
+      newTrains: demoNewTrains(now, net),
+    };
+  }
+
+  async function update() {
+    const data = await fetchData();
+    const st = stationById(net, stationId) || stationById(net, 'five-points');
+    const dir = DIR[dirParam] ? dirParam : 'N';
+    const newIds = new Set((data.newTrains || []).map((t) => t.trainId));
+
+    document.getElementById('station-label').textContent = `${st.name} · ${DIR[dir]}`;
+    document.getElementById('mode-badge').textContent = data.mode === 'demo' ? (data.reason === 'key_pending' ? 'Key pending' : 'Demo') : 'Live';
+    document.getElementById('walk-info').textContent = `${walkMin} min walk · Unofficial`;
+
+    const list = arrivalsAt(data.rows || [], st.id, { dir }).filter((r) => r.waitSec != null);
+    const n = nudge({ waits: list.map((r) => r.waitSec), walkSec: walkMin * 60 });
+    const pick = n.index != null ? list[n.index] : null;
+
+    const [bg, fg] = FIELD[pick?.line] || ['#16181a', '#fff'];
+    const hero = document.getElementById('hero');
+    hero.style.setProperty('--field', bg);
+    hero.style.setProperty('--on', fg);
+
+    let title = 'No train listed';
+    let why = 'Check the other direction or try again in a minute.';
+    if (pick && n.kind !== 'none') {
+      const base = `${CAP(pick.line)} to ${pick.dest} in ${wait(pick.waitSec)}.`;
+      if (n.kind === 'board') { title = 'Get on now'; why = `${CAP(pick.line)} to ${pick.dest} is arriving.`; }
+      if (n.kind === 'hurry') { title = 'Walk a bit faster'; why = `${base} ~${Math.max(5, Math.round((n.paceFactor - 1) * 100))}% quicker catches it.`; }
+      if (n.kind === 'go') { title = n.leaveInSec < 45 ? 'Leave now' : 'Leave in 1 min'; why = base; }
+      if (n.kind === 'time') { title = `Leave in ${mins(n.leaveInSec)} min`; why = base; }
+      if (n.kind === 'stroll') { title = `${mins(n.leaveInSec)} min to spare`; why = `${base} Enjoy the walk.`; }
+    }
+    document.getElementById('verdict').textContent = title;
+    document.getElementById('why').textContent = why;
+
+    const nextCq = list.find((r) => r.live && newIds.has(r.trainId));
+    const banner = document.getElementById('cq-banner');
+    if (nextCq) {
+      banner.hidden = false;
+      document.getElementById('cq-text').textContent = `New CQ400 #${nextCq.trainId} (${CAP(nextCq.line)}) arriving in ${wait(nextCq.waitSec)}`;
+    } else {
+      banner.hidden = true;
+    }
+
+    document.getElementById('rows').innerHTML = list.slice(0, 3).map((r) => {
+      const isCq = newIds.has(r.trainId);
+      return `<div class="row">
+        <span class="bar" style="background:${COLOR[r.line] || '#555'}"></span>
+        <div>
+          <div class="dest">${esc(r.dest)}</div>
+          <div class="info">${isCq ? `<span class="star-inline">★ CQ400 #${esc(r.trainId)}</span> · ` : ''}${r.live ? `Train ${esc(r.trainId)}` : 'Scheduled'}</div>
+        </div>
+        <time class="eta">${wait(r.waitSec)}</time>
+      </div>`;
+    }).join('') || '<div class="row"><span></span><div class="info">No upcoming departures.</div><span></span></div>';
+  }
+
+  net = await (await fetch('../data/network.json')).json();
+  await update();
+  setInterval(() => { if (!document.hidden) update(); }, 15000);
+</script>
+</body>
+</html>

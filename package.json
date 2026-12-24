@@ -1,0 +1,19 @@
+{
+  "name": "catch-atl",
+  "version": "0.2.0",
+  "description": "Open-source Atlanta live rail companion, CQ400 new-train tracker, and embeddable widgets. Not affiliated with MARTA.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "validate:data": "node --test tests/data.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/paul202030/catch-atl.git"
+  }
+}

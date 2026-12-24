@@ -1,0 +1,183 @@
+{
+ "id": "walks",
+ "name": "Good detours",
+ "license": "CC0-1.0",
+ "places": [
+  {
+   "id": "krog-street-tunnel",
+   "name": "Krog Street Tunnel",
+   "kind": "art",
+   "lat": 33.7528,
+   "lon": -84.3636,
+   "near": "inman-park-reynoldstown",
+   "blurb": "A road underpass covered in changing street art, open to people on foot and bikes.",
+   "dwellSec": 300,
+   "source": "https://trek.zone/en/united-states/places/798387/krog-street-tunnel-atlanta"
+  },
+  {
+   "id": "oakland-cemetery",
+   "name": "Oakland Cemetery",
+   "kind": "park",
+   "lat": 33.74861,
+   "lon": -84.37139,
+   "near": "king-memorial",
+   "blurb": "Historic garden cemetery with paths and monuments. Go in daylight.",
+   "dwellSec": 600,
+   "source": "https://en.wikipedia.org/wiki/Oakland_Cemetery_(Atlanta)"
+  },
+  {
+   "id": "mlk-historical-park",
+   "name": "Martin Luther King Jr. Historical Park",
+   "kind": "landmark",
+   "lat": 33.755,
+   "lon": -84.37222,
+   "near": "king-memorial",
+   "blurb": "National park site around King's birth home and neighborhood.",
+   "dwellSec": 600,
+   "source": "https://en.wikipedia.org/wiki/Martin_Luther_King_Jr._National_Historical_Park"
+  },
+  {
+   "id": "fourth-ward-park",
+   "name": "Historic Fourth Ward Park",
+   "kind": "park",
+   "lat": 33.75528,
+   "lon": -84.3725,
+   "near": "king-memorial",
+   "blurb": "A neighborhood park to cross on foot or sit in for a few minutes.",
+   "dwellSec": 300,
+   "source": "https://en.wikipedia.org/wiki/Historic_Fourth_Ward_Park"
+  },
+  {
+   "id": "centennial-olympic-park",
+   "name": "Centennial Olympic Park",
+   "kind": "park",
+   "lat": 33.76004,
+   "lon": -84.39323,
+   "near": "sec-district",
+   "blurb": "Lawns, paths and fountains left from the 1996 Games. Private events can close it.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/Centennial_Olympic_Park"
+  },
+  {
+   "id": "cook-park",
+   "name": "Rodney Cook Sr. Park",
+   "kind": "park",
+   "lat": 33.76222,
+   "lon": -84.40778,
+   "near": "vine-city",
+   "blurb": "A Westside park opened in 2021, built to hold stormwater as well as visitors.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/Rodney_Cook_Sr._Park"
+  },
+  {
+   "id": "state-capitol",
+   "name": "Georgia State Capitol grounds",
+   "kind": "landmark",
+   "lat": 33.74917,
+   "lon": -84.38806,
+   "near": "georgia-state",
+   "blurb": "Walk past the statues around the Capitol and the plaza on its east side.",
+   "dwellSec": 300,
+   "source": "https://en.wikipedia.org/wiki/Georgia_State_Capitol"
+  },
+  {
+   "id": "piedmont-park",
+   "name": "Piedmont Park",
+   "kind": "park",
+   "lat": 33.78806,
+   "lon": -84.37417,
+   "near": "arts-center",
+   "blurb": "Large city park with open lawns and walking paths. A longer detour.",
+   "dwellSec": 600,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  },
+  {
+   "id": "fairlie-poplar",
+   "name": "Fairlie-Poplar district",
+   "kind": "landmark",
+   "lat": 33.75611,
+   "lon": -84.39,
+   "near": "five-points",
+   "blurb": "Historic downtown blocks. Look up above the storefronts.",
+   "dwellSec": 240,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  },
+  {
+   "id": "castleberry-hill",
+   "name": "Castleberry Hill",
+   "kind": "landmark",
+   "lat": 33.74778,
+   "lon": -84.40083,
+   "near": "garnett",
+   "blurb": "Historic district southwest of downtown. A short walk through its streets.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  },
+  {
+   "id": "cabbagetown",
+   "name": "Cabbagetown",
+   "kind": "landmark",
+   "lat": 33.74972,
+   "lon": -84.36639,
+   "near": "king-memorial",
+   "blurb": "Historic mill neighborhood east of Oakland Cemetery.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  },
+  {
+   "id": "washington-park",
+   "name": "Washington Park district",
+   "kind": "landmark",
+   "lat": 33.76,
+   "lon": -84.42111,
+   "near": "ashby",
+   "blurb": "Historic Westside neighborhood. A short loop on foot.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  },
+  {
+   "id": "west-end-district",
+   "name": "West End Historic District",
+   "kind": "landmark",
+   "lat": 33.73778,
+   "lon": -84.42306,
+   "near": "west-end",
+   "blurb": "Historic district close to the station. A short loop on foot.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  },
+  {
+   "id": "old-dekalb-courthouse",
+   "name": "Decatur Square and Old Courthouse",
+   "kind": "landmark",
+   "lat": 33.775,
+   "lon": -84.29667,
+   "near": "decatur",
+   "blurb": "The old county courthouse on its square in the middle of downtown Decatur.",
+   "dwellSec": 300,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_DeKalb_County,_Georgia"
+  },
+  {
+   "id": "decatur-cemetery",
+   "name": "Decatur Cemetery",
+   "kind": "park",
+   "lat": 33.78222,
+   "lon": -84.29222,
+   "near": "decatur",
+   "blurb": "Historic cemetery north of the square. Go in daylight.",
+   "dwellSec": 480,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_DeKalb_County,_Georgia"
+  },
+  {
+   "id": "college-park-district",
+   "name": "College Park Historic District",
+   "kind": "landmark",
+   "lat": 33.66056,
+   "lon": -84.45333,
+   "near": "college-park",
+   "blurb": "Historic district by the station. A short loop on foot.",
+   "dwellSec": 420,
+   "source": "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Fulton_County,_Georgia"
+  }
+ ]
+}

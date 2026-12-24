@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catch ATL — Live Atlanta Rail &amp; CQ400 Tracker</title>
+<meta name="description" content="Know when to leave, whether to walk faster, and where the new CQ400 trains are right now. Free, open source, and not affiliated with MARTA.">
+<meta name="theme-color" content="#16181a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Catch ATL</h1>
+  <nav class="head-nav" aria-label="Secondary">
+    <a href="widgets/index.html" class="head-link">Widgets &amp; Rollout</a>
+    <span id="mode" role="status">Loading</span>
+  </nav>
+</header>
+
+<main>
+<section id="hero" aria-label="When to leave">
+  <div class="pick">
+    <label for="station">From</label>
+    <select id="station"></select>
+    <button id="locate" type="button">Nearest</button>
+  </div>
+  <div id="dirs" role="group" aria-label="Direction"></div>
+  <div id="lines" role="group" aria-label="Line" hidden></div>
+  <p id="verdict" aria-live="polite">Finding trains</p>
+  <p id="why"></p>
+  <div id="race" aria-hidden="true">
+    <div class="lane"><i class="post"></i><span id="r-train"><svg viewBox="0 0 64 24"><path d="M3 3h46c8 0 12 8 12 14v3H3z" fill="currentColor"/><path d="M7 7h9v6H7zM19 7h9v6h-9zM31 7h9v6h-9zM44 7h5c4 0 6 3 7 6H44z" fill="var(--field)"/><circle cx="13" cy="21" r="3" fill="currentColor"/><circle cx="50" cy="21" r="3" fill="currentColor"/></svg></span></div>
+    <div class="lane"><i class="post"></i><span id="r-you"><svg viewBox="0 0 24 32"><circle cx="13" cy="4" r="4" fill="currentColor"/><path d="M12 10l-2 10-5 10M11 20l6 4 1 7M12 11l-6 5M12 11l5 6 5 1" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  </div>
+  <div class="walk"><span id="walk-label">Your walk</span>
+    <button id="less" type="button" aria-label="One minute less">&minus;</button><output id="walk">5 min</output><button id="more" type="button" aria-label="One minute more">+</button>
+  </div>
+</section>
+
+<div id="notice" role="status" hidden></div>
+
+<div class="cols">
+<div>
+  <section id="detour" hidden><h2 id="detour-title">You have time for this</h2><div id="detour-body"></div></section>
+  <section><h2 id="arr-title">Next trains</h2><ul id="arrivals"></ul></section>
+  <section id="newtrain">
+    <h2><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.2 7.3 7.8.7-5.9 5.2 1.7 7.8L12 17.9 5.2 22l1.7-7.8L1 9l7.8-.7z"/></svg>New CQ400 trains right now</h2>
+    <ul id="new-list"></ul>
+    <p class="cq-tip">Tracking known North–South IDs (<strong>#404</strong> Red, <strong>#305</strong> Gold). On an East–West Blue Line (1xx) CQ400? Tap it in the list or on the map to tag it—two rider reports light up the star.</p>
+  </section>
+  <section><h2>Line check</h2><ul id="health"></ul></section>
+</div>
+<div>
+  <section id="mapbox"><h2>Every live train</h2>
+    <div id="zoom" role="group" aria-label="Map area"><button type="button" data-z="all" aria-pressed="true">Whole system</button><button type="button" data-z="core" aria-pressed="false">Downtown</button><button type="button" data-z="here" aria-pressed="false">My station</button></div>
+    <svg id="map" role="img" aria-label="Map of rail lines with live trains"></svg>
+  </section>
+</div>
+</div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheet-title"><h2 id="sheet-title"></h2><div id="sheet-body"></div>
+  <div class="acts"><button id="share" type="button">Share this train</button><button id="report" type="button">It's a new train</button><button id="close" type="button">Close</button></div>
+  <p id="sheet-msg" role="status"></p></dialog>
+
+<footer><p>Free and open source (MIT). Not affiliated with or endorsed by MARTA. Your location stays on this device. <a href="widgets/index.html">Embed widgets &amp; rollout watch</a>.</p></footer>
+<noscript><p>Catch ATL needs JavaScript to show live trains.</p></noscript>
+<script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

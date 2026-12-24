@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CQ400 Live Radar — Catch ATL Widget</title>
+<meta name="description" content="Embeddable live radar for Atlanta's new CQ400 trains (#404 Red, #305 Gold, and rider-confirmed Blue Line). Not affiliated with MARTA.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #141618);
+    --surface: light-dark(#f6f6f4, #1d2023);
+    --ink: light-dark(#16181a, #f3f2ee);
+    --muted: light-dark(#5a5f63, #9da2a6);
+    --line: light-dark(#e1e2df, #2e3236);
+    --pink: light-dark(#c2186b, #ff7db5);
+    --red: #ce242b;
+    --gold: #d4a723;
+    --blue: #0075b2;
+    --green: #009b4a;
+    --ok: #1b8a4e;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    padding: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand svg { width: 16px; height: 16px; fill: var(--pink); flex: none; }
+  h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 2px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill.live { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  .pill.live::before {
+    content: "";
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    margin-right: 5px;
+    vertical-align: 1px;
+  }
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin: 10px 0 12px;
+    flex-wrap: wrap;
+  }
+  .filters button {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color .15s, color .15s, border-color .15s;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .id-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+  .meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .stop-line {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .track {
+    position: relative;
+    height: 18px;
+    display: flex;
+    align-items: center;
+  }
+  .rail {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    position: relative;
+  }
+  .rail-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 2px;
+  }
+  .marker {
+    position: absolute;
+    top: 50%;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: 2.5px solid var(--bg);
+    box-shadow: 0 0 0 1.5px var(--ink);
+    transition: left 0.8s ease;
+  }
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .empty {
+    padding: 16px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .foot a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .foot a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.2 7.3 7.8.7-5.9 5.2 1.7 7.8L12 17.9 5.2 22l1.7-7.8L1 9l7.8-.7z"/></svg>
+      <h1>CQ400 Live Radar</h1>
+    </div>
+    <span id="status-pill" class="pill">Loading</span>
+  </div>
+
+  <div class="filters" role="group" aria-label="Filter line">
+    <button type="button" data-line="ALL" aria-pressed="true">All</button>
+    <button type="button" data-line="RED" aria-pressed="false">Red #404</button>
+    <button type="button" data-line="GOLD" aria-pressed="false">Gold #305</button>
+    <button type="button" data-line="BLUE" aria-pressed="false">Blue (1xx)</button>
+  </div>
+
+  <div id="radar-list" class="list" aria-live="polite"></div>
+
+  <div class="foot">
+    <span id="updated">Catch ATL · Unofficial</span>
+    <a href="../index.html" target="_top">Open full app &rarr;</a>
+  </div>
+
+<script type="module">
+  import { normalizeRows } from '../js/core/feed.js';
+  import { groupTrains } from '../js/core/trains.js';
+  import { stationById } from '../js/core/network.js';
+
+  const params = new URLSearchParams(location.search);
+  const theme = params.get('theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+
+  const COLOR = { RED: '#ce242b', GOLD: '#d4a723', BLUE: '#0075b2', GREEN: '#009b4a' };
+  const CAP = (s) => s ? s[0] + s.slice(1).toLowerCase() : '';
+  const wait = (s) => (s == null ? '—' : s < 45 ? 'Now' : s < 90 ? '1 min' : `${Math.round(s / 60)} min`);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  let filter = (params.get('line') || 'ALL').toUpperCase();
+  if (!['ALL', 'RED', 'GOLD', 'BLUE'].includes(filter)) filter = 'ALL';
+
+  let net = null;
+  let lastData = null;
+
+  function syncFilterButtons() {
+    for (const b of document.querySelectorAll('.filters button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.line === filter));
+    }
+  }
+
+  async function fetchData() {
+    try {
+      const res = await fetch('../api/arrivals', { signal: AbortSignal.timeout(8000) });
+      if (res.ok) return await res.json();
+    } catch { /* fall through */ }
+    const { demoRows, demoNewTrains } = await import('../js/core/demo.js');
+    const now = Date.now();
+    return {
+      mode: 'demo',
+      reason: 'static_preview',
+      fetchedAt: new Date(now).toISOString(),
+      rows: normalizeRows(demoRows(now, net), net),
+      newTrains: demoNewTrains(now, net),
+    };
+  }
+
+  function progressAlong(lineKey, stationId, dir) {
+    const stations = net.lines[lineKey]?.stations || [];
+    if (!stations.length) return 50;
+    const idx = stations.indexOf(stationId);
+    if (idx < 0) return 50;
+    const raw = (idx / Math.max(1, stations.length - 1)) * 100;
+    return dir === 'N' || dir === 'W' ? 100 - raw : raw;
+  }
+
+  function endpoints(lineKey, dir) {
+    const stations = net.lines[lineKey]?.stations || [];
+    if (!stations.length) return ['', ''];
+    const a = stationById(net, stations[0])?.name || '';
+    const b = stationById(net, stations[stations.length - 1])?.name || '';
+    return (dir === 'N' || dir === 'W') ? [b, a] : [a, b];
+  }
+
+  function render() {
+    if (!lastData || !net) return;
+    const pill = document.getElementById('status-pill');
+    const isDemo = lastData.mode === 'demo';
+    pill.textContent = isDemo ? (lastData.reason === 'key_pending' ? 'Simulated · key pending' : 'Simulated demo') : 'Live';
+    pill.className = isDemo ? 'pill' : 'pill live';
+
+    const grouped = groupTrains(lastData.rows || [], net);
+    const byId = new Map(grouped.map((t) => [t.trainId, t]));
+    const items = (lastData.newTrains || [])
+      .map((n) => ({ n, t: byId.get(n.trainId) }))
+      .filter(({ n, t }) => {
+        const line = t?.line || n.line;
+        return filter === 'ALL' || line === filter;
+      });
+
+    const el = document.getElementById('radar-list');
+    if (!items.length) {
+      el.innerHTML = `<div class="empty">No active CQ400 spotted on ${filter === 'ALL' ? 'the network' : CAP(filter) + ' Line'} right now. Blue Line (1xx) trains appear after 2 rider reports.</div>`;
+    } else {
+      el.innerHTML = items.map(({ n, t }) => {
+        const lineKey = t?.line || n.line || 'GOLD';
+        const color = COLOR[lineKey] || '#16181a';
+        const badge = n.source === 'known' ? 'Known CQ400' : n.source === 'riders' ? `${n.reports} rider confirmations` : 'Demo';
+        if (!t) {
+          const stName = n.lastStationId ? stationById(net, n.lastStationId)?.name : 'unknown';
+          return `<article class="item">
+            <div class="row-head">
+              <span class="id-tag"><span class="dot" style="background:${color}"></span>#${esc(n.trainId)} · ${CAP(lineKey)}</span>
+              <span class="meta">${esc(badge)} · last seen</span>
+            </div>
+            <div class="stop-line">Near ${esc(stName)}${n.lastDest ? ` toward ${esc(n.lastDest)}` : ''}</div>
+          </article>`;
+        }
+        const nextName = stationById(net, t.next.stationId)?.name || t.next.stationId;
+        const pct = Math.min(96, Math.max(4, progressAlong(lineKey, t.next.stationId, t.dir)));
+        const [fromEnd, toEnd] = endpoints(lineKey, t.dir);
+        return `<article class="item">
+          <div class="row-head">
+            <span class="id-tag"><span class="dot" style="background:${color}"></span>#${esc(t.trainId)} · ${CAP(lineKey)}</span>
+            <span class="meta">${esc(badge)} · ${wait(t.next.waitSec)}</span>
+          </div>
+          <div class="stop-line">${t.next.waitSec < 45 ? 'At' : 'Next:'} ${esc(nextName)} &rarr; ${esc(t.dest)}</div>
+          <div class="track" aria-hidden="true">
+            <div class="rail">
+              <div class="rail-fill" style="width:${pct}%;background:${color}"></div>
+              <div class="marker" style="left:${pct}%;background:${color}"></div>
+            </div>
+          </div>
+          <div class="ends"><span>${esc(fromEnd)}</span><span>${esc(toEnd)}</span></div>
+        </article>`;
+      }).join('');
+    }
+
+    const ts = new Date(lastData.fetchedAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    document.getElementById('updated').textContent = `Updated ${ts} · Unofficial`;
+  }
+
+  async function refresh() {
+    lastData = await fetchData();
+    render();
+  }
+
+  document.querySelector('.filters').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-line]');
+    if (!b) return;
+    filter = b.dataset.line;
+    syncFilterButtons();
+    render();
+  });
+
+  syncFilterButtons();
+  net = await (await fetch('../data/network.json')).json();
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+</script>
+</body>
+</html>

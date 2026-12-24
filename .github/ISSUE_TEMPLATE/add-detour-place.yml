@@ -1,0 +1,32 @@
+name: Add a Detour Place
+description: Suggest a daylight-safe park, art spot, landmark, or dated event near an Atlanta rail station.
+labels: ["place-pack"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Place name
+      placeholder: "Lenox Park Boardwalk"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind (must be outdoors / open without strict hours)
+      options: [park, art, view, landmark, path]
+    validations:
+      required: true
+  - type: input
+    id: station
+    attributes:
+      label: Nearest station ID
+      description: e.g. lenox, king-memorial, midtown, five-points, decatur
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Short description, coordinates & link
+      placeholder: "1 sentence blurb, lat/lon if known, and an https:// link"
+    validations:
+      required: true

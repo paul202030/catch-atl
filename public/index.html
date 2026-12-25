@@ -52,9 +52,23 @@
   <section><h2>Line check</h2><ul id="health"></ul></section>
 </div>
 <div>
-  <section id="mapbox"><h2>Every live train</h2>
-    <div id="zoom" role="group" aria-label="Map area"><button type="button" data-z="all" aria-pressed="true">Whole system</button><button type="button" data-z="core" aria-pressed="false">Downtown</button><button type="button" data-z="here" aria-pressed="false">My station</button></div>
-    <svg id="map" role="img" aria-label="Map of rail lines with live trains"></svg>
+  <section id="mapbox"><h2 id="map-title">New trains on the map</h2>
+    <div class="map-tools">
+      <div id="show" role="group" aria-label="Which trains"><button type="button" data-show="new" aria-pressed="true"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.2 7.3 7.8.7-5.9 5.2 1.7 7.8L12 17.9 5.2 22l1.7-7.8L1 9l7.8-.7z"/></svg>New trains</button><button type="button" data-show="all" aria-pressed="false">All trains</button></div>
+      <div id="zoom" role="group" aria-label="Map area"><button type="button" data-z="all" aria-pressed="true">System</button><button type="button" data-z="core" aria-pressed="false">Downtown</button><button type="button" data-z="here" aria-pressed="false">My station</button></div>
+    </div>
+    <div class="mapwrap">
+      <svg id="map" role="img" aria-label="Map of rail lines with live trains"></svg>
+      <p id="map-empty" role="status" hidden></p>
+    </div>
+    <ul id="legend" aria-label="Map key">
+      <li><i class="k-new" aria-hidden="true"></i>New CQ400</li>
+      <li><i class="k-old" aria-hidden="true"></i>Other train</li>
+      <li><i class="k-line" style="--c:#CE242B" aria-hidden="true"></i>Red</li>
+      <li><i class="k-line" style="--c:#D4A723" aria-hidden="true"></i>Gold</li>
+      <li><i class="k-line" style="--c:#0075B2" aria-hidden="true"></i>Blue</li>
+      <li><i class="k-line" style="--c:#009B4A" aria-hidden="true"></i>Green</li>
+    </ul>
   </section>
 </div>
 </div>

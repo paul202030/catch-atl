@@ -22,8 +22,9 @@ const PACKS = ['data/packs/walks.json']; // add a pack: drop the file in and lis
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('catch') || '{}'); } catch { /* storage is optional */ }
-const st = { station: saved.station || 'five-points', dir: saved.dir || 'S', line: saved.line || '', walk: saved.walk ?? 5, me: null, data: null, at: 0, open: null, friend: null };
-const keep = () => { try { localStorage.setItem('catch', JSON.stringify({ station: st.station, dir: st.dir, line: st.line, walk: st.walk })); } catch { /* fine */ } };
+const askShow = new URLSearchParams(location.search).get('show'); // ?show=all or ?show=new overrides the saved choice
+const st = { show: (askShow || saved.show) === 'all' ? 'all' : 'new', station: saved.station || 'five-points', dir: saved.dir || 'S', line: saved.line || '', walk: saved.walk ?? 5, me: null, data: null, at: 0, open: null, friend: null };
+const keep = () => { try { localStorage.setItem('catch', JSON.stringify({ show: st.show, station: st.station, dir: st.dir, line: st.line, walk: st.walk })); } catch { /* fine */ } };
 
 let net, map, places = [];
 // Rows aged by the seconds since we got them, so countdowns run between polls.
@@ -119,7 +120,16 @@ function renderLists() {
     const text = { ok: 'Trains running', gap: `${Math.round(h.worstGapSec / 60)} min gap at ${at}. Expect a fuller train.`, nolive: 'Timetable only, no live trains', quiet: 'No trains listed' }[h.status];
     return `<li><span>${cap(h.line)} ${DIR[h.dir].toLowerCase()}</span><span class="${h.status === 'ok' ? 'src' : 'warn'}">${esc(text)}</span></li>`;
   }).join(''));
-  map.trains(trains, fresh);
+  // By default the map shows only the new CQ400 trains; "All trains" brings back everything.
+  const onlyNew = st.show === 'new', lost = onlyNew ? news.filter((x) => !x.t).map((x) => x.n) : [];
+  const drawn = onlyNew ? trains.filter((t) => fresh.has(t.trainId)) : trains;
+  map.trains(drawn, fresh, lost);
+  $('map-title').textContent = onlyNew ? 'New trains on the map' : 'Every live train';
+  const none = onlyNew && !drawn.some((t) => t.lat != null) && !lost.length;
+  $('map-empty').hidden = !none;
+  if (none) $('map-empty').innerHTML = st.data?.reason === 'service_closed'
+    ? '<b>Trains are resting overnight</b>The new trains show up here once service starts.'
+    : '<b>No new trains on the line right now</b>They may be in the yard. Tap “All trains” to see everything running.';
 
   const f = st.friend && byId.get(st.friend.trainId);
   const old = st.data && Date.now() - Date.parse(st.data.fetchedAt) > 60000;
@@ -190,6 +200,9 @@ async function start() {
       st.me = at; st.station = near.station.id; map.me(at); done('Nearest'); renderPick();
     }, () => done('No location'), { maximumAge: 30000, timeout: 10000 });
   };
+  const showBtns = () => { for (const b of $('show').children) b.setAttribute('aria-pressed', b.dataset.show === st.show); };
+  showBtns();
+  $('show').onclick = (e) => { const v = e.target.closest('[data-show]')?.dataset.show; if (!v) return; st.show = v; showBtns(); keep(); renderLists(); };
   $('zoom').onclick = (e) => { const z = e.target.dataset.z; if (!z) return; for (const b of $('zoom').children) b.setAttribute('aria-pressed', b === e.target); map.zoom(z); };
   document.addEventListener('click', (e) => { const t = e.target.closest('[data-train]')?.dataset.train; if (t) openTrain(t); });
   $('close').onclick = () => $('sheet').close(); $('sheet').onclose = () => { st.open = null; };

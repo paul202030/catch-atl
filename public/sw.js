@@ -1,5 +1,5 @@
-// Lightweight offline shell cache: static assets cache-first, /api/* always network-only.
-const CACHE = 'catch-atl-shell-v1';
+// Lightweight offline shell cache: static assets network-first with offline fallback, /api/* always network-only.
+const CACHE = 'catch-atl-shell-v2';
 const SHELL = [
   '/',
   '/index.html',
@@ -32,12 +32,13 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return; // always live network
 
   event.respondWith(
-    caches.match(request).then((hit) => hit || fetch(request).then((res) => {
+    // Network first so updates reach riders right away; the cache is only the offline fallback.
+    fetch(request).then((res) => {
       if (res.ok && res.type === 'basic') {
         const clone = res.clone();
         caches.open(CACHE).then((cache) => cache.put(request, clone));
       }
       return res;
-    })),
+    }).catch(() => caches.match(request)),
   );
 });

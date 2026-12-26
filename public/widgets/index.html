@@ -3,27 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Widgets &amp; Dashboards — Catch ATL</title>
-<meta name="description" content="Embeddable CQ400 train radar, station leave-now cards, and fleet rollout dashboard. Free and open source.">
+<title>Widgets &amp; Rollout Watch — Catch ATL</title>
+<meta name="description" content="Embeddable CQ400 train radar, station leave-now cards for all 38 Atlanta rail stations, and fleet rollout tracker. Free and open source.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <style>
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#f8f8f6, #111315);
-    --card: light-dark(#ffffff, #191c1f);
-    --ink: light-dark(#16181a, #f3f2ee);
-    --muted: light-dark(#5a5f63, #9ca2a8);
-    --rule: light-dark(#e3e4e0, #2c3035);
+    --bg: light-dark(#f6f5f0, #111316);
+    --card: light-dark(#ffffff, #191d22);
+    --ink: light-dark(#141618, #f4f3ef);
+    --muted: light-dark(#5b6168, #9aa1aa);
+    --rule: light-dark(#e3e2dc, #2a2f36);
     --pink: light-dark(#c2186b, #ff7db5);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: var(--bg);
     color: var(--ink);
-    font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   header {
-    background: #16181a;
+    background: #141618;
     color: #fff;
     padding: 12px max(16px, calc((100vw - 1080px)/2));
     display: flex;
@@ -31,48 +32,64 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+    border-bottom: 1px solid #272b30;
   }
-  header h1 { font-size: 18px; letter-spacing: -0.02em; }
-  header a { color: #e2e5e8; text-decoration: none; font-size: 14px; font-weight: 600; }
+  header h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; }
+  .head-links { display: flex; align-items: center; gap: 14px; }
+  header a {
+    color: #e2e5e8;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
   header a:hover { color: #fff; text-decoration: underline; }
   main {
     max-width: 1080px;
     margin: 0 auto;
-    padding: 24px 16px 48px;
+    padding: 28px 16px 48px;
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 24px;
   }
-  .intro h2 { font-size: clamp(26px, 5vw, 38px); letter-spacing: -0.03em; line-height: 1.1; }
-  .intro p { color: var(--muted); max-width: 66ch; margin-top: 8px; }
+  .intro h2 { font-size: clamp(26px, 4.5vw, 36px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+  .intro p { color: var(--muted); max-width: 64ch; margin-top: 8px; font-size: 15px; }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 20px;
     align-items: start;
   }
   .panel {
     background: var(--card);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    padding: 16px;
+    border-radius: 14px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 13px;
   }
   .panel h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
-  .panel p { font-size: 13px; color: var(--muted); }
+  .panel p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
   .controls {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 8px 12px;
     font-size: 13px;
+    align-items: center;
+  }
+  .controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-weight: 600;
   }
   select, input {
     font: inherit;
     font-size: 13px;
-    padding: 5px 8px;
-    border-radius: 6px;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 8px;
     border: 1px solid var(--rule);
     background: var(--bg);
     color: var(--ink);
@@ -80,7 +97,7 @@
   iframe {
     width: 100%;
     border: 1px solid var(--rule);
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--bg);
   }
   .code-row {
@@ -93,49 +110,56 @@
     overflow-x: auto;
     background: var(--bg);
     border: 1px solid var(--rule);
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 8px 10px;
-    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--ink);
+    white-space: pre;
   }
   button.copy {
     font: inherit;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
-    padding: 0 12px;
-    border-radius: 6px;
+    padding: 0 14px;
+    border-radius: 8px;
     border: 1.5px solid var(--ink);
     background: transparent;
     color: var(--ink);
     cursor: pointer;
     white-space: nowrap;
+    transition: background-color .15s, color .15s;
   }
   button.copy:hover { background: var(--ink); color: var(--bg); }
   footer {
     border-top: 1px solid var(--rule);
-    padding: 18px max(16px, calc((100vw - 1080px)/2)) 32px;
+    padding: 20px max(16px, calc((100vw - 1080px)/2)) 36px;
     font-size: 13px;
     color: var(--muted);
   }
+  footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
   <header>
-    <h1>Catch ATL · Widgets &amp; Dashboards</h1>
-    <a href="../index.html">&larr; Live App</a>
+    <h1>Catch ATL · Widgets</h1>
+    <nav class="head-links" aria-label="Navigation">
+      <a href="../index.html">&larr; Live Map</a>
+      <a href="https://github.com/paul202030/catch-atl" target="_blank" rel="noopener">GitHub &nearr;</a>
+    </nav>
   </header>
 
   <main>
     <section class="intro">
-      <h2>Small, embeddable transit widgets</h2>
-      <p>Drop live CQ400 tracking, station "leave now" countdowns, or the fleet rollout dashboard into any neighborhood site, lobby screen, or blog. Lightweight vanilla HTML with zero tracking — automatically uses your live proxy when available.</p>
+      <h2>Embeddable transit widgets</h2>
+      <p>Drop live CQ400 tracking, a departure card for any of Atlanta's 38 rail stations, or the fleet rollout tracker onto a neighborhood site, lobby screen, or blog. Lightweight, free, and zero tracking.</p>
     </section>
 
     <div class="grid">
       <section class="panel">
         <div>
           <h3>CQ400 Live Radar</h3>
-          <p>Tracks pre-seeded North–South IDs (#404 Red, #305 Gold) and rider-confirmed Blue Line (1xx) trains.</p>
+          <p>Tracks known North–South CQ400 runs (#404 Red, #305 Gold) and rider-confirmed Blue Line (1xx) trains.</p>
         </div>
         <div class="controls">
           <label>Line
@@ -154,7 +178,7 @@
             </select>
           </label>
         </div>
-        <iframe id="radar-frame" title="CQ400 Live Radar" src="cq400-radar.html" height="390"></iframe>
+        <iframe id="radar-frame" title="CQ400 Live Radar" src="cq400-radar.html" height="460"></iframe>
         <div class="code-row">
           <pre id="radar-code"></pre>
           <button class="copy" type="button" data-copy="radar-code">Copy</button>
@@ -164,19 +188,12 @@
       <section class="panel">
         <div>
           <h3>Station Leave-Now Card</h3>
-          <p>Compact countdown card tailored to any station, direction, and walk time.</p>
+          <p>Compact countdown card tailored to any of the 38 rail stations, direction, and walk time.</p>
         </div>
         <div class="controls">
           <label>Station
             <select id="st-id">
               <option value="five-points">Five Points</option>
-              <option value="lenox">Lenox</option>
-              <option value="north-springs">North Springs</option>
-              <option value="doraville">Doraville</option>
-              <option value="midtown">Midtown</option>
-              <option value="airport">Airport</option>
-              <option value="king-memorial">King Memorial</option>
-              <option value="decatur">Decatur</option>
             </select>
           </label>
           <label>Dir
@@ -187,11 +204,18 @@
               <option value="W">West</option>
             </select>
           </label>
-          <label>Walk (min)
-            <input id="st-walk" type="number" min="1" max="30" value="5" style="width:60px">
+          <label>Walk
+            <input id="st-walk" type="number" min="1" max="30" value="5" style="width:58px" aria-label="Walk minutes">
+          </label>
+          <label>Theme
+            <select id="st-theme">
+              <option value="">Auto</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
           </label>
         </div>
-        <iframe id="station-frame" title="Station Leave-Now Card" src="station-card.html?station=five-points&dir=N&walk=5" height="360"></iframe>
+        <iframe id="station-frame" title="Station Leave-Now Card" src="station-card.html?station=five-points&dir=N&walk=5" height="390"></iframe>
         <div class="code-row">
           <pre id="station-code"></pre>
           <button class="copy" type="button" data-copy="station-code">Copy</button>
@@ -201,10 +225,10 @@
 
     <section class="panel">
       <div>
-        <h3>CQ400 Fleet Rollout &amp; Station Watch Dashboard</h3>
-        <p>Full interactive dashboard tracking the 4/56 rollout against three delivery speeds plus quiet-upside station areas (Lenox, Brookhaven, King Memorial, Oakland City &amp; West End, Civic Center).</p>
+        <h3>CQ400 Fleet Rollout Watch</h3>
+        <p>Interactive tracker following the 4/56 Stadler CQ400 rollout against three delivery paces, alongside active CQ400s right now.</p>
       </div>
-      <iframe id="rollout-frame" title="CQ400 Rollout Watch Dashboard" src="rollout-dashboard.html" height="720"></iframe>
+      <iframe id="rollout-frame" title="CQ400 Fleet Rollout Watch" src="rollout-dashboard.html" height="690"></iframe>
       <div class="code-row">
         <pre id="rollout-code"></pre>
         <button class="copy" type="button" data-copy="rollout-code">Copy</button>
@@ -212,10 +236,24 @@
     </section>
   </main>
 
-  <footer>Free and open source (MIT). Not affiliated with or endorsed by MARTA. No MARTA trademarks or logos used.</footer>
+  <footer>Made by Paul Holzapfel · Free and open source (<a href="https://github.com/paul202030/catch-atl" target="_blank" rel="noopener">MIT on GitHub</a>). Not affiliated with or endorsed by MARTA. No MARTA trademarks or logos used.</footer>
 
 <script>
   const base = location.href.replace(/index\.html.*$/, '').replace(/\/?$/, '/');
+  const rootUrl = new URL('../', base).href;
+  const credit = `<p style="font:12px system-ui,sans-serif;margin:6px 0 0"><a href="${rootUrl}">Live Atlanta trains by Catch ATL</a></p>`;
+
+  const DIR_LABEL = { N: 'North', S: 'South', E: 'East', W: 'West' };
+  let stationDirs = new Map();
+
+  function syncDirections() {
+    const st = document.getElementById('st-id').value;
+    const dirs = stationDirs.get(st) || ['N', 'S', 'E', 'W'];
+    const sel = document.getElementById('st-dir');
+    const prev = sel.value;
+    sel.innerHTML = dirs.map((d) => `<option value="${d}">${DIR_LABEL[d]}</option>`).join('');
+    sel.value = dirs.includes(prev) ? prev : dirs[0];
+  }
 
   function updateRadar() {
     const line = document.getElementById('radar-line').value;
@@ -225,27 +263,34 @@
     if (theme) qs.set('theme', theme);
     const src = `cq400-radar.html${qs.toString() ? '?' + qs.toString() : ''}`;
     document.getElementById('radar-frame').src = src;
-    document.getElementById('radar-code').textContent = `<iframe src="${base}${src}" width="380" height="390" style="border:0;border-radius:8px" loading="lazy"></iframe>`;
+    document.getElementById('radar-code').textContent =
+      `<iframe src="${base}${src}" width="380" height="460" style="border:0;border-radius:12px" loading="lazy"></iframe>\n${credit}`;
   }
 
   function updateStation() {
     const st = document.getElementById('st-id').value;
     const dir = document.getElementById('st-dir').value;
     const walk = document.getElementById('st-walk').value || 5;
-    const src = `station-card.html?station=${encodeURIComponent(st)}&dir=${encodeURIComponent(dir)}&walk=${encodeURIComponent(walk)}`;
+    const theme = document.getElementById('st-theme').value;
+    const qs = new URLSearchParams({ station: st, dir, walk });
+    if (theme) qs.set('theme', theme);
+    const src = `station-card.html?${qs.toString()}`;
     document.getElementById('station-frame').src = src;
-    document.getElementById('station-code').textContent = `<iframe src="${base}${src}" width="360" height="360" style="border:0;border-radius:8px" loading="lazy"></iframe>`;
+    document.getElementById('station-code').textContent =
+      `<iframe src="${base}${src}" width="360" height="390" style="border:0;border-radius:12px" loading="lazy"></iframe>\n${credit}`;
   }
 
   function updateRollout() {
-    document.getElementById('rollout-code').textContent = `<iframe src="${base}rollout-dashboard.html" width="100%" height="720" style="border:0;border-radius:10px" loading="lazy"></iframe>`;
+    document.getElementById('rollout-code').textContent =
+      `<iframe src="${base}rollout-dashboard.html" width="100%" height="690" style="border:0;border-radius:12px" loading="lazy"></iframe>\n${credit}`;
   }
 
   document.getElementById('radar-line').onchange = updateRadar;
   document.getElementById('radar-theme').onchange = updateRadar;
-  document.getElementById('st-id').onchange = updateStation;
+  document.getElementById('st-id').onchange = () => { syncDirections(); updateStation(); };
   document.getElementById('st-dir').onchange = updateStation;
   document.getElementById('st-walk').oninput = updateStation;
+  document.getElementById('st-theme').onchange = updateStation;
 
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-copy]');
@@ -260,6 +305,25 @@
       btn.textContent = 'Select & copy';
     }
   });
+
+  // Load all 38 stations from network.json and derive valid directions per station.
+  fetch('../data/network.json').then((r) => r.json()).then((net) => {
+    for (const s of net.stations) {
+      const dirs = new Set();
+      for (const line of Object.values(net.lines)) {
+        if (!line.stations.includes(s.id)) continue;
+        if (line.axis === 'NS') { dirs.add('N'); dirs.add('S'); }
+        else { dirs.add('E'); dirs.add('W'); }
+      }
+      stationDirs.set(s.id, [...dirs]);
+    }
+    const sel = document.getElementById('st-id');
+    const sorted = [...net.stations].sort((a, b) => a.name.localeCompare(b.name));
+    sel.innerHTML = sorted.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+    sel.value = 'five-points';
+    syncDirections();
+    updateStation();
+  }).catch(() => {});
 
   updateRadar();
   updateStation();

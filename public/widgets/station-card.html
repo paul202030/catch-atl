@@ -8,28 +8,35 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#ffffff, #141618);
-    --ink: light-dark(#16181a, #f3f2ee);
-    --muted: light-dark(#5a5f63, #9da2a6);
-    --rule: light-dark(#e1e2df, #2e3236);
+    --bg: light-dark(#ffffff, #121417);
+    --surface: light-dark(#f6f5f0, #1a1e23);
+    --ink: light-dark(#141618, #f4f3ef);
+    --muted: light-dark(#5b6168, #9aa1aa);
+    --rule: light-dark(#e3e2dc, #2a2f36);
     --pink: light-dark(#c2186b, #ff7db5);
+    --pink-soft: light-dark(rgba(194,24,107,.11), rgba(255,125,181,.16));
     --field: #16181a;
     --on: #ffffff;
   }
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
   body {
     background: var(--bg);
     color: var(--ink);
-    font: 14px/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-    padding: 0;
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
   }
+
   .hero {
     background: var(--field);
     color: var(--on);
-    padding: 16px 16px 14px;
-    transition: background-color .35s;
+    padding: 15px 16px 14px;
+    transition: background-color .35s ease;
   }
   .hero-top {
     display: flex;
@@ -38,16 +45,34 @@
     gap: 8px;
     font-size: 12px;
     font-weight: 700;
+  }
+  .station-name {
     opacity: 0.92;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .badge {
-    font-size: 11px;
-    padding: 2px 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
     border-radius: 99px;
-    border: 1px solid currentColor;
+    background: rgba(0, 0, 0, 0.16);
+    white-space: nowrap;
+    flex: none;
+  }
+  .badge.live::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5fe08a;
   }
   .verdict {
-    font-size: clamp(28px, 8vw, 38px);
+    font-size: clamp(28px, 8.5vw, 36px);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 1.05;
@@ -56,54 +81,86 @@
   .sub {
     font-size: 13px;
     margin-top: 5px;
-    opacity: 0.92;
+    opacity: 0.9;
   }
   .cq-banner {
     display: flex;
     align-items: center;
     gap: 7px;
     margin-top: 10px;
-    padding: 6px 9px;
-    border-radius: 6px;
+    padding: 7px 10px;
+    border-radius: 8px;
     background: rgba(0, 0, 0, 0.22);
     font-size: 12px;
     font-weight: 700;
   }
   .cq-banner svg { width: 13px; height: 13px; fill: #ff7db5; flex: none; }
-  .rows { padding: 8px 16px 10px; }
+
+  .rows {
+    padding: 6px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
   .row {
     display: grid;
-    grid-template-columns: 6px 1fr auto;
+    grid-template-columns: 5px 1fr auto;
     align-items: center;
-    gap: 10px;
+    gap: 11px;
     padding: 9px 0;
   }
   .row + .row { border-top: 1px solid var(--rule); }
-  .bar { width: 6px; height: 28px; border-radius: 2px; }
-  .dest { font-weight: 700; font-size: 14px; }
-  .info { font-size: 12px; color: var(--muted); }
-  .star-inline { color: var(--pink); font-weight: 700; }
+  .bar { width: 5px; height: 30px; border-radius: 99px; }
+  .dest { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+  .info { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .cq-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--pink);
+    background: var(--pink-soft);
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-weight: 700;
+    font-size: 11px;
+    margin-right: 4px;
+  }
   .eta {
     font-size: 18px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
+  .empty-row {
+    text-align: center;
+    padding: 18px 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
   .foot {
     display: flex;
     justify-content: space-between;
-    padding: 8px 16px 12px;
+    align-items: center;
+    padding: 9px 16px 11px;
     font-size: 11px;
     color: var(--muted);
     border-top: 1px solid var(--rule);
+    background: var(--surface);
   }
-  .foot a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .foot a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .foot a:hover { color: var(--pink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
 </style>
 </head>
 <body>
   <section id="hero" class="hero">
     <div class="hero-top">
-      <span id="station-label">Five Points · Northbound</span>
+      <span id="station-label" class="station-name">Five Points · Northbound</span>
       <span id="mode-badge" class="badge">Loading</span>
     </div>
     <p id="verdict" class="verdict">Finding trains</p>
@@ -116,7 +173,7 @@
   <div id="rows" class="rows"></div>
   <div class="foot">
     <span id="walk-info">5 min walk · Unofficial</span>
-    <a href="../index.html" target="_top">Catch ATL &rarr;</a>
+    <a href="../index.html" target="_top">Catch ATL &nearr;</a>
   </div>
 
 <script type="module">
@@ -136,7 +193,7 @@
   const DIR = { N: 'Northbound', S: 'Southbound', E: 'Eastbound', W: 'Westbound' };
   const FIELD = { RED: ['#b51c25', '#fff'], GOLD: ['#e2b130', '#16181a'], BLUE: ['#005f94', '#fff'], GREEN: ['#00703a', '#fff'] };
   const COLOR = { RED: '#ce242b', GOLD: '#d4a723', BLUE: '#0075b2', GREEN: '#009b4a' };
-  const CAP = (s) => s ? s[0] + s.slice(1).toLowerCase() : '';
+  const CAP = (s) => (s ? s[0] + s.slice(1).toLowerCase() : '');
   const wait = (s) => (s < 45 ? 'Now' : s < 90 ? '1 min' : `${Math.round(s / 60)} min`);
   const mins = (s) => Math.max(0, Math.floor(s / 60));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -144,8 +201,9 @@
   let net = null;
 
   async function fetchData() {
+    const qs = params.get('demo') === '1' ? '?demo=1' : '';
     try {
-      const res = await fetch('../api/arrivals', { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(`../api/arrivals${qs}`, { signal: AbortSignal.timeout(8000) });
       if (res.ok) return await res.json();
     } catch { /* fallback */ }
     const { demoRows, demoNewTrains } = await import('../js/core/demo.js');
@@ -164,9 +222,12 @@
     const st = stationById(net, stationId) || stationById(net, 'five-points');
     const dir = DIR[dirParam] ? dirParam : 'N';
     const newIds = new Set((data.newTrains || []).map((t) => t.trainId));
+    const isClosed = data.reason === 'service_closed';
 
     document.getElementById('station-label').textContent = `${st.name} · ${DIR[dir]}`;
-    document.getElementById('mode-badge').textContent = data.mode === 'demo' ? (data.reason === 'key_pending' ? 'Key pending' : 'Demo') : 'Live';
+    const badge = document.getElementById('mode-badge');
+    badge.textContent = isClosed ? 'Overnight' : data.mode === 'demo' ? (data.reason === 'key_pending' ? 'Key pending' : 'Demo') : 'Live';
+    badge.className = data.mode === 'live' && !isClosed ? 'badge live' : 'badge';
     document.getElementById('walk-info').textContent = `${walkMin} min walk · Unofficial`;
 
     const list = arrivalsAt(data.rows || [], st.id, { dir }).filter((r) => r.waitSec != null);
@@ -178,8 +239,10 @@
     hero.style.setProperty('--field', bg);
     hero.style.setProperty('--on', fg);
 
-    let title = 'No train listed';
-    let why = 'Check the other direction or try again in a minute.';
+    let title = isClosed ? 'Resting overnight' : 'No train listed';
+    let why = isClosed
+      ? 'Rail service is paused right now. Live times return once trains leave the yard.'
+      : 'Try the other direction or check again in a minute.';
     if (pick && n.kind !== 'none') {
       const base = `${CAP(pick.line)} to ${pick.dest} in ${wait(pick.waitSec)}.`;
       if (n.kind === 'board') { title = 'Get on now'; why = `${CAP(pick.line)} to ${pick.dest} is arriving.`; }
@@ -206,11 +269,11 @@
         <span class="bar" style="background:${COLOR[r.line] || '#555'}"></span>
         <div>
           <div class="dest">${esc(r.dest)}</div>
-          <div class="info">${isCq ? `<span class="star-inline">★ CQ400 #${esc(r.trainId)}</span> · ` : ''}${r.live ? `Train ${esc(r.trainId)}` : 'Scheduled'}</div>
+          <div class="info">${isCq ? `<span class="cq-pill">★ CQ400 #${esc(r.trainId)}</span>` : ''}${r.live ? `Live · train ${esc(r.trainId)}` : 'Timetable, not tracked'}</div>
         </div>
         <time class="eta">${wait(r.waitSec)}</time>
       </div>`;
-    }).join('') || '<div class="row"><span></span><div class="info">No upcoming departures.</div><span></span></div>';
+    }).join('') || '<div class="empty-row">No upcoming departures listed.</div>';
   }
 
   net = await (await fetch('../data/network.json')).json();

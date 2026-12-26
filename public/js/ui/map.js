@@ -27,7 +27,7 @@ export function createMap(svg, net, onTrain) {
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const w = svg.clientWidth || 360, h = svg.clientHeight || 380;
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
-    unit = Math.max(bw / (w - 120), bh / (h - 64)); // map units per screen pixel
+    unit = Math.max(bw / (w - 132), bh / (h - 96)); // map units per screen pixel
     const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
     svg.setAttribute('viewBox', [cx - w * unit / 2, cy - h * unit / 2, w * unit, h * unit].join(' '));
   }
@@ -74,17 +74,24 @@ export function createMap(svg, net, onTrain) {
   }
 
   // A pink pill with the train number, so the new trains read at a glance. It sits on whichever side
-  // is free (never where the train is heading), so trains bunched downtown keep readable tags.
+  // is free and inside the map frame (never where the train is heading), so tags never clip or collide.
   function tag(g, text, faded, at, heading, taken) {
-    const w = text.length * 7 + 12, [X, Y] = at, side = w / 2 + 18;
-    const spots = [['N', 0, -30], ['S', 0, 30], ['E', side, 0], ['W', -side, 0]];
-    spots.push(...spots.splice(spots.findIndex((p) => p[0] === heading), 1));
-    const box = ([, dx, dy]) => [X + dx - w / 2, Y + dy - 9, X + dx + w / 2, Y + dy + 9];
+    const w = text.length * 7 + 14, [X, Y] = at, side = w / 2 + 19;
+    const spots = [['E', side, 0], ['W', -side, 0], ['N', 0, -30], ['S', 0, 30]];
+    const hi = spots.findIndex((p) => p[0] === heading);
+    if (hi >= 0) spots.push(...spots.splice(hi, 1));
+    const vb = svg.viewBox.baseVal;
+    const minX = vb.x / unit + 8, maxX = (vb.x + vb.width) / unit - 8;
+    const minY = vb.y / unit + 8, maxY = (vb.y + vb.height) / unit - 8;
+    const box = ([, dx, dy]) => [X + dx - w / 2, Y + dy - 10, X + dx + w / 2, Y + dy + 10];
+    const inBounds = (b) => b[0] >= minX && b[2] <= maxX && b[1] >= minY && b[3] <= maxY;
     const hit = (b) => taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
-    const pick = spots.find((p) => !hit(box(p))) || spots[0];
+    const pick = spots.find((p) => { const b = box(p); return inBounds(b) && !hit(b); })
+      || spots.find((p) => inBounds(box(p)))
+      || spots[0];
     taken.push(box(pick));
     const t = el('g', { class: faded ? 'tag ghost' : 'tag', transform: `translate(${pick[1]} ${pick[2]})` }, g);
-    el('rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 9 }, t);
+    el('rect', { x: -w / 2, y: -9.5, width: w, height: 19, rx: 9.5 }, t);
     el('text', { y: 4, 'text-anchor': 'middle' }, t).textContent = text;
   }
 

@@ -3,21 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CQ400 Rollout &amp; Station Watch — Catch ATL Dashboard</title>
-<meta name="description" content="Tracking Atlanta's 56-train Stadler CQ400 fleet rollout against three delivery speeds and watching station areas for quiet upside.">
+<title>CQ400 Fleet Rollout Watch — Catch ATL</title>
+<meta name="description" content="Tracking Atlanta's 56-train Stadler CQ400 fleet rollout against three delivery paces. Open source, not affiliated with MARTA.">
 <style>
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#f8f8f6, #111315);
-    --card: light-dark(#ffffff, #191c1f);
-    --ink: light-dark(#16181a, #f3f2ee);
-    --muted: light-dark(#5a5f63, #9ca2a8);
-    --rule: light-dark(#e3e4e0, #2c3035);
+    --bg: light-dark(#f6f5f0, #111316);
+    --card: light-dark(#ffffff, #191d22);
+    --surface: light-dark(#f6f5f0, #13161a);
+    --ink: light-dark(#141618, #f4f3ef);
+    --muted: light-dark(#5b6168, #9aa1aa);
+    --rule: light-dark(#e3e2dc, #2a2f36);
+    --pink: light-dark(#c2186b, #ff7db5);
+    --pink-soft: light-dark(rgba(194,24,107,.11), rgba(255,125,181,.16));
+    --ok: light-dark(#12804a, #4ee08a);
+    --ok-soft: light-dark(rgba(18,128,74,.11), rgba(78,224,138,.14));
     --red: #ce242b;
     --gold: #d4a723;
     --blue: #0075b2;
     --green: #009b4a;
-    --accent: light-dark(#16181a, #f3f2ee);
   }
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
@@ -25,40 +29,58 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font: 14px/1.5 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-    padding: 20px 16px 36px;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    padding: 20px 16px 32px;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
   header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: flex-end;
     gap: 10px;
-    padding-bottom: 12px;
+    padding-bottom: 14px;
     border-bottom: 2px solid var(--ink);
   }
-  h1 { font-size: clamp(22px, 4vw, 28px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+  h1 { font-size: clamp(22px, 4vw, 28px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .lead { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
   .updated { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
   .kpis {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
     gap: 12px;
   }
   .kpi {
     background: var(--card);
     border: 1px solid var(--rule);
-    border-radius: 10px;
-    padding: 14px 16px;
+    border-radius: 12px;
+    padding: 15px 16px;
   }
   .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-  .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .kpi-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.035em; margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .kpi-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .progress-bar {
+    height: 5px;
+    border-radius: 99px;
+    background: var(--rule);
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .progress-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--pink);
+    width: 7.1%;
+  }
+
   .card {
     background: var(--card);
     border: 1px solid var(--rule);
-    border-radius: 10px;
-    padding: 16px;
+    border-radius: 12px;
+    padding: 16px 18px;
   }
   .card-head {
     display: flex;
@@ -68,87 +90,130 @@
     gap: 10px;
     margin-bottom: 12px;
   }
-  h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  h2 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--rule);
+  }
+  .pill.live {
+    background: var(--ok-soft);
+    color: var(--ok);
+    border-color: transparent;
+  }
+  .pill.live::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .live-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .live-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 1px solid var(--rule);
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .live-chip .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .live-chip .src { color: var(--muted); font-size: 12px; }
+
+  .tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 3px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+  }
   .tabs button {
     font: inherit;
     font-size: 12px;
     font-weight: 700;
     padding: 5px 11px;
-    border-radius: 99px;
-    border: 1px solid var(--rule);
+    border-radius: 7px;
+    border: 0;
     background: transparent;
     color: var(--muted);
     cursor: pointer;
   }
+  .tabs button:hover { color: var(--ink); }
   .tabs button[aria-pressed="true"] {
-    background: var(--accent);
+    background: var(--ink);
     color: var(--bg);
-    border-color: var(--accent);
   }
+
   .chart-wrap { width: 100%; overflow-x: auto; }
   svg.chart { width: 100%; min-width: 520px; height: auto; display: block; }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
-  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  .swatch { width: 14px; height: 3.5px; border-radius: 2px; display: inline-block; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
   th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-  tr.hl td { font-weight: 700; }
-  .stations {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 12px;
-  }
-  .st {
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    padding: 12px 14px;
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .st-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .st-rank { font-size: 11px; font-weight: 800; color: var(--muted); }
-  .st-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
-  .st-win { font-size: 11px; font-weight: 700; color: var(--blue); white-space: nowrap; }
-  .st p { font-size: 13px; color: var(--ink); }
-  .st .next { font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 6px; border-top: 1px solid var(--rule); }
-  .st a { color: var(--ink); font-weight: 600; text-decoration: none; }
-  .st a:hover { text-decoration: underline; }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
   .callout {
     border-left: 3px solid var(--gold);
-    padding: 8px 12px;
+    padding: 10px 12px;
     font-size: 13px;
     color: var(--muted);
-    background: var(--bg);
-    border-radius: 0 6px 6px 0;
+    background: var(--surface);
+    border-radius: 0 8px 8px 0;
   }
-  .foot { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-  .foot a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .callout strong { color: var(--ink); }
+
+  .foot {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .foot a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .foot a:hover { color: var(--pink); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <h1>CQ400 Rollout &amp; Station Watch</h1>
-      <p style="font-size:13px;color:var(--muted);margin-top:3px">Tracking Atlanta's 56-train fleet replacement against the end-2029 target.</p>
+      <h1>CQ400 Fleet Rollout Watch</h1>
+      <p class="lead">Tracking Atlanta's 56-train Stadler CQ400 rollout against the end-2029 target.</p>
     </div>
-    <span class="updated">Baseline Dec 22, 2026 · Source: MARTA_rollout_watch.md</span>
+    <span class="updated">Baseline Dec 22, 2026</span>
   </header>
 
   <section class="kpis" aria-label="Fleet summary">
     <div class="kpi">
       <div class="kpi-label">In Passenger Service</div>
       <div class="kpi-val">4 / 56</div>
+      <div class="progress-bar" aria-hidden="true"><i></i></div>
       <div class="kpi-note">7.1% of total order</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">Delivered (Single Source)</div>
+      <div class="kpi-label">Delivered (Reported)</div>
       <div class="kpi-val">12</div>
-      <div class="kpi-note">Focal News, Dec 15, 2026</div>
+      <div class="kpi-note">Single-source count, Dec 15, 2026</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Pace for Dec 2029</div>
@@ -165,14 +230,14 @@
   <section class="card" id="live-cq-card" aria-label="Live CQ400 status">
     <div class="card-head" style="margin-bottom:8px">
       <h2>Active CQ400s Right Now</h2>
-      <span id="live-cq-pill" style="font-size:12px;color:var(--muted);font-weight:700">Checking live feed…</span>
+      <span id="live-cq-pill" class="pill">Checking…</span>
     </div>
     <div id="live-cq-body" style="font-size:13px;color:var(--muted)">Loading live train data…</div>
   </section>
 
   <section class="card">
     <div class="card-head">
-      <h2>Fleet Trajectory: Three Delivery Speeds</h2>
+      <h2>Fleet Trajectory: Three Delivery Paces</h2>
       <div class="tabs" role="group" aria-label="Highlight pace">
         <button type="button" data-pace="pace2029" aria-pressed="true">On pace (2029)</button>
         <button type="button" data-pace="onePerMonth" aria-pressed="false">1 / month (2031)</button>
@@ -180,7 +245,7 @@
       </div>
     </div>
     <div class="chart-wrap">
-      <svg id="rollout-chart" class="chart" viewBox="0 0 760 280" role="img" aria-label="Line chart of CQ400 trains in service across three delivery paces"></svg>
+      <svg id="rollout-chart" class="chart" viewBox="0 0 760 270" role="img" aria-label="Line chart of CQ400 trains in service across three delivery paces"></svg>
     </div>
     <div class="legend">
       <span><i class="swatch" style="background:var(--green)"></i>On pace (Dec 2029)</span>
@@ -197,23 +262,18 @@
     </div>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Station Areas with Quiet Upside</h2>
-      <span style="font-size:12px;color:var(--muted)">Ranked by judgement — not a rent forecast</span>
+  <section class="notes" aria-label="System notes">
+    <div class="callout">
+      <strong>Green Line / Bankhead:</strong> Bankhead's platform currently fits 2-car trains, while CQ400 sets are 4-car open-gangway trains. A platform extension is planned before CQ400s can serve Bankhead.
     </div>
-    <div id="stations" class="stations"></div>
-    <div class="callout" style="margin-top:12px">
-      <strong>Not yet — Bankhead:</strong> platform only fits 2-car trains, and CQ400 sets have 4 cars. Longer platform is planned, not started.
-    </div>
-    <div class="callout" style="margin-top:8px;border-left-color:var(--blue)">
-      <strong>Reading ridership:</strong> MARTA changed its counting method during the fare-gate swap. Reported rail trips jumped from 2.12M (Dec 2025) to 3.98M (Mar 2026) largely for that reason — only compare months counted the same way.
+    <div class="callout" style="border-left-color:var(--blue)">
+      <strong>Reading ridership:</strong> MARTA changed its counting method during the fare-gate swap (2.12M in Dec 2025 vs 3.98M in Mar 2026). Only compare months counted under the same method.
     </div>
   </section>
 
   <footer class="foot">
-    <span>Open-source research companion · Not affiliated with MARTA</span>
-    <a href="../index.html" target="_top">&larr; Back to Catch ATL live app</a>
+    <span>Open-source community project (MIT) · Not affiliated with MARTA</span>
+    <a href="../index.html" target="_top">&larr; Back to Catch ATL live map</a>
   </footer>
 </div>
 
@@ -232,39 +292,6 @@
     { label: 'Dec 2032', x: 6.0,  pace2029: 56, onePerMonth: 56, eightPerYear: 55 },
   ];
 
-  const STATIONS = [
-    {
-      rank: 1, name: 'Lenox', window: 'Now – 2028',
-      body: 'Mall, towers, and offices are already in place. The finished boardwalk connects the station to Peachtree Road. Buckhead apartment vacancy is 5.3% (-0.4 pts YoY), though Buckhead is also adding heavy new supply.',
-      next: 'Boardwalk phase two breaks ground in 2027.',
-      url: 'https://marccastillo.com/blog/the-lenox-boardwalk-is-finally-finished-where-does-buckheads-walk-still-break',
-    },
-    {
-      rank: 2, name: 'Brookhaven', window: '2027 – 2030',
-      body: 'New city hall with a coffee shop and event hall opened on a former station lot in Aug 2025. Upside depends on housing over the main parking lot.',
-      next: 'City or MARTA selects a developer for the parking lot.',
-      url: 'https://www.councilforqualitygrowth.org/brookhaven-unveils-new-city-centre/',
-    },
-    {
-      rank: 3, name: 'King Memorial', window: '2028 – 2030',
-      body: 'Council approved 368 apartments on Decatur Street in Dec 2026 near Oakland Cemetery and Sweet Auburn. Adds riders, though new supply competes for renters initially.',
-      next: 'Construction begins at 460–478 Decatur Street.',
-      url: 'https://atlanta.urbanize.city/post/near-marta-station-development-retail-affordable-housing-set-replace-warehouses-images',
-    },
-    {
-      rank: 4, name: 'Oakland City & West End', window: '2029+',
-      body: 'Murphy Crossing (20 acres on the Beltline) sits between both stations with a potential infill station under study. Largest upside if funded.',
-      next: 'Demolition starts, or infill station secures funding.',
-      url: 'https://www.axios.com/local/atlanta/2026/11/06/atlanta-beltline-murphy-crossing-marta-infill-station',
-    },
-    {
-      rank: 5, name: 'Civic Center', window: 'Late 2027+',
-      body: 'Between Downtown and Midtown, the $1B redevelopment has started. Phase one is 148 affordable senior apartments, limiting near-term market-rent impact.',
-      next: 'A market-rate phase gets a start date.',
-      url: 'https://atlanta.urbanize.city/post/atl-civic-center-rendering-fresh-details-potential-future',
-    },
-  ];
-
   let activePace = 'pace2029';
   const SERIES = [
     { key: 'pace2029', color: 'var(--green)' },
@@ -274,7 +301,7 @@
 
   function drawChart() {
     const svg = document.getElementById('rollout-chart');
-    const padL = 44, padR = 24, padT = 22, padB = 34, w = 760, h = 280;
+    const padL = 44, padR = 24, padT = 22, padB = 34, w = 760, h = 270;
     const iw = w - padL - padR, ih = h - padT - padB;
     const sx = (x) => padL + (x / 6) * iw;
     const sy = (y) => padT + ih - (y / 60) * ih;
@@ -292,41 +319,25 @@
     for (const s of SERIES) {
       const isActive = s.key === activePace;
       const d = CHECKPOINTS.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p[s.key]).toFixed(1)}`).join(' ');
-      out += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${isActive ? 3.2 : 1.8}" opacity="${isActive ? 1 : 0.42}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      out += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${isActive ? 3.5 : 1.8}" opacity="${isActive ? 1 : 0.35}" stroke-linejoin="round" stroke-linecap="round"/>`;
       for (const p of CHECKPOINTS) {
         const cx = sx(p.x).toFixed(1), cy = sy(p[s.key]).toFixed(1);
-        out += `<circle cx="${cx}" cy="${cy}" r="${isActive ? 4.5 : 3}" fill="${s.color}" opacity="${isActive ? 1 : 0.45}"/>`;
+        out += `<circle cx="${cx}" cy="${cy}" r="${isActive ? 4.8 : 3}" fill="${s.color}" stroke="var(--card)" stroke-width="${isActive ? 2 : 0}" opacity="${isActive ? 1 : 0.4}"/>`;
         if (isActive && (p.label === 'Jun 2027' || p.label === 'Dec 2029' || p.label === 'Dec 2032')) {
-          out += `<text x="${cx}" y="${Number(cy) - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${p[s.key]}</text>`;
+          out += `<text x="${cx}" y="${Number(cy) - 10}" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--ink)">${p[s.key]}</text>`;
         }
       }
     }
     svg.innerHTML = out;
 
     const tbody = document.getElementById('checkpoint-body');
-    tbody.innerHTML = CHECKPOINTS.slice(1).map((p) => {
-      return `<tr>
-        <td>${p.label}</td>
-        <td style="${activePace === 'pace2029' ? 'font-weight:800' : ''}">${p.pace2029}</td>
-        <td style="${activePace === 'onePerMonth' ? 'font-weight:800' : ''}">${p.onePerMonth}</td>
-        <td style="${activePace === 'eightPerYear' ? 'font-weight:800' : ''}">${p.eightPerYear}</td>
-      </tr>`;
-    }).join('');
+    tbody.innerHTML = CHECKPOINTS.slice(1).map((p) => `<tr>
+      <td>${p.label}</td>
+      <td style="${activePace === 'pace2029' ? 'font-weight:800;color:var(--ink)' : 'color:var(--muted)'}">${p.pace2029}</td>
+      <td style="${activePace === 'onePerMonth' ? 'font-weight:800;color:var(--ink)' : 'color:var(--muted)'}">${p.onePerMonth}</td>
+      <td style="${activePace === 'eightPerYear' ? 'font-weight:800;color:var(--ink)' : 'color:var(--muted)'}">${p.eightPerYear}</td>
+    </tr>`).join('');
   }
-
-  document.getElementById('stations').innerHTML = STATIONS.map((s) => `
-    <article class="st">
-      <div class="st-top">
-        <div>
-          <div class="st-rank">#${s.rank} WATCH</div>
-          <div class="st-name">${s.name}</div>
-        </div>
-        <span class="st-win">${s.window}</span>
-      </div>
-      <p>${s.body}</p>
-      <div class="next"><strong>Next sign:</strong> ${s.next} <a href="${s.url}" target="_blank" rel="noopener">Source &nearr;</a></div>
-    </article>
-  `).join('');
 
   document.querySelector('.tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-pace]');
@@ -350,9 +361,10 @@
       const data = await res.json();
       const closed = data.reason === 'service_closed';
       const demo = data.mode === 'demo';
-      pill.textContent = closed ? 'Live · Overnight' : demo ? (data.reason === 'key_pending' ? 'Simulated · key pending' : 'Simulated demo') : 'Live';
+      pill.textContent = closed ? 'Overnight' : demo ? (data.reason === 'key_pending' ? 'Key pending' : 'Demo') : 'Live';
+      pill.className = !demo && !closed ? 'pill live' : 'pill';
       if (closed) {
-        body.innerHTML = 'Rail service is currently closed (overnight or holiday schedule). Live trains will appear here automatically once service begins — or add <code>?demo=1</code> to preview.';
+        body.textContent = 'Rail service is currently paused overnight. Live CQ400 trains appear automatically once service begins.';
         return;
       }
       const trains = data.trains || [];
@@ -360,18 +372,15 @@
         body.textContent = 'No known or rider-confirmed CQ400 trains are broadcasting in the live feed right now.';
         return;
       }
-      body.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px">${trains.map((t) => {
+      body.innerHTML = `<div class="live-chips">${trains.map((t) => {
         const c = COLOR[t.line] || 'var(--ink)';
         const st = t.next ? `next ${esc(t.next.stationId).replace(/-/g, ' ')}` : t.lastStationId ? `last seen ${esc(t.lastStationId).replace(/-/g, ' ')}` : 'in service';
-        const src = t.source === 'known' ? 'Known ID' : t.source === 'riders' ? `${t.reports} rider tags` : 'Demo';
-        return `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-size:12.5px">
-          <i style="width:8px;height:8px;border-radius:50%;background:${c};display:inline-block"></i>
-          <strong>#${esc(t.trainId)}</strong> ${esc(t.line || '')} · ${st} <span style="color:var(--muted)">(${esc(src)})</span>
-        </span>`;
+        const src = t.source === 'known' ? 'Known ID' : t.source === 'riders' ? `${t.reports} riders` : 'Demo';
+        return `<span class="live-chip"><i class="dot" style="background:${c}"></i><strong>#${esc(t.trainId)}</strong> ${esc(t.line || '')} · ${st} <span class="src">(${esc(src)})</span></span>`;
       }).join('')}</div>`;
     } catch {
-      pill.textContent = 'Static view';
-      body.textContent = 'Connect this dashboard to the Catch ATL backend proxy to display active CQ400 positions here.';
+      pill.textContent = 'Static';
+      body.textContent = 'Live train positions appear here when connected to the live feed.';
     }
   }
 

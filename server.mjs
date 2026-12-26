@@ -5,8 +5,31 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { createProxyHandler } from './worker/proxy.js';
+
+const gzipAsync = promisify(zlib.gzip);
+const COMPRESSIBLE_RE = /^(text\/|application\/(json|javascript)|image\/svg\+xml)/i;
+
+async function sendBody(req, res, status, headers, buf) {
+  const outHeaders = { ...headers };
+  const ct = outHeaders['content-type'] || outHeaders['Content-Type'] || '';
+  const ae = String(req.headers['accept-encoding'] || '');
+  if (buf.length > 512 && COMPRESSIBLE_RE.test(ct) && /\bgzip\b/i.test(ae)) {
+    const gz = await gzipAsync(buf, { level: 6 });
+    delete outHeaders['content-length'];
+    delete outHeaders['Content-Length'];
+    outHeaders['Content-Encoding'] = 'gzip';
+    outHeaders['Vary'] = 'Accept-Encoding';
+    res.writeHead(status, outHeaders);
+    res.end(gz);
+    return;
+  }
+  res.writeHead(status, outHeaders);
+  res.end(buf);
+}
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -161,9 +184,8 @@ const server = http.createServer(async (req, res) => {
       }
       const webReq = new Request(url.toString(), { method: req.method, headers, body });
       const webRes = await handleApi(webReq, env);
-      res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
       const buf = Buffer.from(await webRes.arrayBuffer());
-      res.end(buf);
+      await sendBody(req, res, webRes.status, Object.fromEntries(webRes.headers.entries()), buf);
       return;
     }
 
@@ -187,11 +209,10 @@ const server = http.createServer(async (req, res) => {
 
     const ext = path.extname(filePath).toLowerCase();
     const content = await fs.readFile(filePath);
-    res.writeHead(200, {
+    await sendBody(req, res, 200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
-    });
-    res.end(content);
+    }, content);
   } catch {
     res.writeHead(500, { 'Content-Type': 'text/plain' });
     res.end('Internal server error');

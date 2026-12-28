@@ -38,10 +38,15 @@ footer a{color:var(--ink);font-weight:600;text-decoration:none}footer a:hover{te
 .post{position:absolute;right:-8px;bottom:-3px;width:8px;height:45px;background:currentColor;border-radius:2px 2px 0 0}
 .walk{display:flex;align-items:center;gap:10px;margin-top:14px}
 .walk button{width:40px;min-height:40px;padding:0;font-size:20px;border-radius:99px}.walk output{font-weight:800;min-width:58px;text-align:center;font-variant-numeric:tabular-nums}#walk-label{margin-right:auto;font-weight:600;opacity:.9}
+#hero-cq{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:7px 12px;min-height:38px;border:0;border-radius:99px;background:rgba(0,0,0,.22);color:inherit;font-size:14px;font-weight:600;max-width:100%}
+#hero-cq:hover{background:rgba(0,0,0,.32)}
+#hero-cq svg{width:15px;height:15px;fill:#ff7db5;flex:none}
+#hero-cq .cq-go{opacity:.85;font-weight:700;margin-left:2px;white-space:nowrap}
 #notice{background:var(--ink);color:var(--bg);padding-block:12px;font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 48px;padding-bottom:36px}
 section:not(#hero){padding-top:28px}
-@media(min-width:900px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+@media(max-width:899px){.map-col{order:-1}}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.map-col{position:sticky;top:12px;align-self:start}}
 #arrivals li+li,#new-list li+li,#health li+li{border-top:1px solid var(--rule)}
 .row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;border-radius:8px;padding:10px 6px;margin-inline:-6px;text-align:left;font-weight:400}
 button.row:hover{background:var(--paper)}
@@ -50,8 +55,10 @@ button.row:hover{background:var(--paper)}
 .row time{font-size:23px;font-weight:800;letter-spacing:-.03em;text-align:right;font-variant-numeric:tabular-nums}
 .star{width:19px;height:19px;fill:var(--pink);vertical-align:-3px;margin-right:6px}
 .new{color:var(--pink);font-weight:700}
-#detour-body b{font-size:18px}#detour-body p+p{margin-top:4px}
-#detour a{color:inherit}
+#detour{margin-top:24px;padding:16px 18px!important;background:var(--paper);border:1px solid var(--rule);border-radius:14px}
+#detour h2{font-size:17px;margin-bottom:6px}
+#detour-body b{font-size:16.5px}#detour-body p+p{margin-top:4px}
+#detour a{color:var(--ink);font-weight:600}
 /* Map: a quiet paper card, bold lines, pink stars for the new trains */
 .map-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 14px;margin-bottom:10px}
 #show,#zoom{display:flex;flex-wrap:wrap;gap:2px;border:1px solid var(--rule);background:var(--paper);border-radius:10px;padding:3px}
@@ -64,7 +71,8 @@ button.row:hover{background:var(--paper)}
 #map{display:block;width:100%;aspect-ratio:1/1.05;max-height:640px;touch-action:pan-y;background:var(--paper);border:1px solid var(--rule);border-radius:14px}
 #map .casing{fill:none;stroke:var(--casing);stroke-linejoin:round;stroke-linecap:round}
 #map .line{fill:none;stroke-linejoin:round;stroke-linecap:round}
-#map .stop{fill:#fff;stroke:#16181a}
+#map .stop{fill:#fff;stroke:#16181a;transition:stroke .15s}
+#map .station{cursor:pointer}#map .station:focus-visible{outline:none}#map .station:hover .stop,#map .station:focus-visible .stop{stroke:var(--pink)}
 #map .mine{fill:none;stroke:var(--ink)}
 #map text{pointer-events:none;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;letter-spacing:-.01em}
 #map text.major{font-weight:700}#map text.minor{font-weight:500;fill:var(--soft)}
@@ -87,6 +95,7 @@ button.row:hover{background:var(--paper)}
 #legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13.5px;color:var(--soft)}
 #legend li{display:flex;align-items:center;gap:6px}
 #legend i{display:inline-block;flex:none}
+#map-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
 .k-line{width:18px;height:5px;border-radius:3px;background:var(--c)}
 .k-old{width:10px;height:10px;border-radius:50%;background:var(--soft)}
 .k-new{width:14px;height:14px;border-radius:50%;background:var(--paper);border:2.5px solid var(--pink);box-shadow:0 0 0 3px color-mix(in srgb,var(--pink) 25%,transparent)}

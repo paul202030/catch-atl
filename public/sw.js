@@ -1,5 +1,5 @@
 // Lightweight offline shell cache: static assets network-first with offline fallback, /api/* always network-only.
-const CACHE = 'catch-atl-shell-v3';
+const CACHE = 'catch-atl-shell-v4';
 const SHELL = [
   '/',
   '/index.html',

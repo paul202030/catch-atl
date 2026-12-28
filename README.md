@@ -1,5 +1,7 @@
 # Catch ATL
 
+![Catch ATL — Live Atlanta Rail & CQ400 Tracker](public/og-card.png)
+
 **Live site:** [https://catch-atl.cloud.run](https://catch-atl.cloud.run) · **Widgets & Rollout Watch:** [https://catch-atl.cloud.run/widgets/](https://catch-atl.cloud.run/widgets/)
 
 An open-source, ultra-lightweight live rail companion and **Stadler CQ400 new-train tracker** for Atlanta — built as a free community gift, with embeddable widgets for all 38 stations and a fleet rollout tracker.

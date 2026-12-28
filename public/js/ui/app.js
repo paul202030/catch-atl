@@ -73,6 +73,23 @@ function renderHero() {
   const span = Math.max(600, r ? r.waitSec * 1.15 : 0, w * 1.15), pos = (s) => `${Math.max(16, 100 - (Math.max(0, s) / span) * 84)}%`;
   $('race').hidden = !r; $('r-train').style.left = pos(r?.waitSec ?? span); $('r-you').style.left = pos(w);
   $('walk').textContent = `${Math.max(1, Math.round(w / 60))} min`; $('walk-label').textContent = st.me ? 'Your walk, from your location' : 'Your walk to the station';
+  const fresh = newIds(), nextCq = all.find((x) => x.live && fresh.has(x.trainId));
+  const cqBtn = $('hero-cq');
+  if (cqBtn) {
+    if (nextCq) {
+      cqBtn.hidden = false;
+      cqBtn.dataset.train = nextCq.trainId;
+      cqBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.2 7.3 7.8.7-5.9 5.2 1.7 7.8L12 17.9 5.2 22l1.7-7.8L1 9l7.8-.7z"/></svg><span>New CQ400 <b>#${esc(nextCq.trainId)}</b> (${cap(nextCq.line)}) in ${wait(nextCq.waitSec)}</span><span class="cq-go" aria-hidden="true">Track &rarr;</span>`;
+    } else {
+      cqBtn.hidden = true;
+      delete cqBtn.dataset.train;
+    }
+  }
+  const mf = $('map-fresh');
+  if (mf && st.data) {
+    const s = Math.max(0, Math.round(age()));
+    mf.textContent = st.data.mode === 'demo' ? 'Simulated feed' : s < 3 ? 'Updated just now' : `Updated ${s}s ago`;
+  }
   return { ...n, waits: all.map((x) => x.waitSec) };
 }
 
@@ -181,7 +198,7 @@ async function poll() {
 
 async function start() {
   net = await getJSON('data/network.json');
-  map = createMap($('map'), net, openTrain);
+  map = createMap($('map'), net, openTrain, (id) => { st.station = id; renderPick(); });
   $('station').innerHTML = [...net.stations].sort((a, b) => a.name.localeCompare(b.name)).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   if (!station()) st.station = 'five-points';
   const shared = decodeShare(location.hash); if (shared?.trainId) st.friend = shared;

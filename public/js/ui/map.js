@@ -12,10 +12,10 @@ const CORE = new Set(['midtown', 'arts-center', 'north-avenue', 'civic-center', 
 const STAR = 'M0-10l2.9 6.3 6.8.7-5.1 4.6 1.5 6.7L0 4.9l-6.1 3.4 1.5-6.7-5.1-4.6 6.8-.7z';
 const TURN = { N: 0, E: 90, S: 180, W: 270 };
 
-export function createMap(svg, net, onTrain) {
+export function createMap(svg, net, onTrain, onStation) {
   const base = el('g', {}, svg), labels = el('g', {}, svg), dots = el('g', {}, svg), you = el('g', { visibility: 'hidden' }, svg);
   el('circle', { r: 11, fill: 'var(--ink)', opacity: 0.15 }, you); el('circle', { r: 5.5, fill: 'var(--ink)', stroke: 'var(--paper)', 'stroke-width': 2.5 }, you);
-  let view = 'all', here = null, unit = 1, trains = [], fresh = new Set(), ghosts = [], me = null;
+  let view = 'all', here = null, unit = 1, trains = [], fresh = new Set(), ghosts = [], me = null, labelBoxes = [];
   const nodes = new Map();
   const served = new Map(net.stations.map((s) => [s.id, Object.keys(net.lines).filter((l) => net.lines[l].stations.includes(s.id))]));
   const shift = (line) => { const o = OFFSET[line] * GAP * unit; return net.lines[line].axis === 'NS' ? [o, 0] : [0, o]; };
@@ -44,20 +44,31 @@ export function createMap(svg, net, onTrain) {
     for (const s of stations) {
       const [x, y] = xy(s.lat, s.lon), ls = served.get(s.id), r = 3.4 * unit, sw = 1.6 * unit;
       const axes = new Set(ls.map((l) => net.lines[l].axis));
+      const sg = onStation
+        ? el('g', { class: 'station', tabindex: 0, role: 'button', 'aria-label': `Select ${s.name} station` }, base)
+        : base;
+      if (onStation) {
+        el('title', {}, sg).textContent = `${s.name} — tap to select`;
+        const pick = () => onStation(s.id);
+        sg.addEventListener('click', pick);
+        sg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+        el('circle', { cx: x, cy: y, r: 12 * unit, fill: 'transparent' }, sg);
+      }
       if (axes.size > 1) {
-        el('circle', { cx: x, cy: y, r: 8.5 * unit, class: 'stop hub', 'stroke-width': 2.6 * unit }, base);
+        el('circle', { cx: x, cy: y, r: 8.5 * unit, class: 'stop hub', 'stroke-width': 2.6 * unit }, sg);
       } else if (ls.length > 1) {
         const ns = axes.has('NS'), span = (GAP * 2) * unit;
-        el('rect', { x: ns ? x - span / 2 - r : x - r, y: ns ? y - r : y - span / 2 - r, width: ns ? span + 2 * r : 2 * r, height: ns ? 2 * r : span + 2 * r, rx: r, class: 'stop', 'stroke-width': sw }, base);
+        el('rect', { x: ns ? x - span / 2 - r : x - r, y: ns ? y - r : y - span / 2 - r, width: ns ? span + 2 * r : 2 * r, height: ns ? 2 * r : span + 2 * r, rx: r, class: 'stop', 'stroke-width': sw }, sg);
       } else {
         const [dx, dy] = ls.length ? shift(ls[0]) : [0, 0];
-        el('circle', { cx: x + dx, cy: y + dy, r: (ENDS.has(s.id) ? 4.4 : 3.2) * unit, class: 'stop', 'stroke-width': (ENDS.has(s.id) ? 2.2 : 1.6) * unit }, base);
+        el('circle', { cx: x + dx, cy: y + dy, r: (ENDS.has(s.id) ? 4.4 : 3.2) * unit, class: 'stop', 'stroke-width': (ENDS.has(s.id) ? 2.2 : 1.6) * unit }, sg);
       }
-      if (here?.id === s.id) el('circle', { cx: x, cy: y, r: 12 * unit, class: 'mine', 'stroke-width': 2.5 * unit, 'stroke-dasharray': `${3 * unit} ${2.5 * unit}` }, base);
+      if (here?.id === s.id) el('circle', { cx: x, cy: y, r: 12 * unit, class: 'mine', 'stroke-width': 2.5 * unit, 'stroke-dasharray': `${3 * unit} ${2.5 * unit}` }, sg);
     }
 
     // Labels: your station first, then termini, then key stations, skipping any that would overlap.
     const taken = [], vb = svg.viewBox.baseVal;
+    labelBoxes = [];
     for (const s of [...net.stations].sort((a, b) => rank(a) - rank(b))) {
       const k = rank(s);
       if (view === 'all' && k === 3) continue;
@@ -68,13 +79,14 @@ export function createMap(svg, net, onTrain) {
         const b = [x0, ty - size, x0 + long, ty + 3 * unit];
         if (b[0] < vb.x || b[2] > vb.x + vb.width || b[1] < vb.y || b[3] > vb.y + vb.height || taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) continue;
         taken.push(b);
+        labelBoxes.push(b.map((v) => v / unit));
         const t = el('text', { x: tx, y: ty, 'text-anchor': anchor, class: k <= 1 ? 'major' : 'minor', style: `font-size:${size}px;stroke-width:${4 * unit}px` }, labels); t.textContent = s.name; break;
       }
     }
   }
 
   // A pink pill with the train number, so the new trains read at a glance. It sits on whichever side
-  // is free and inside the map frame (never where the train is heading), so tags never clip or collide.
+  // is free, inside the map frame, and clear of station names (never where the train is heading).
   function tag(g, text, faded, at, heading, taken) {
     const w = text.length * 7 + 14, [X, Y] = at, side = w / 2 + 19;
     const spots = [['E', side, 0], ['W', -side, 0], ['N', 0, -30], ['S', 0, 30]];
@@ -85,8 +97,9 @@ export function createMap(svg, net, onTrain) {
     const minY = vb.y / unit + 8, maxY = (vb.y + vb.height) / unit - 8;
     const box = ([, dx, dy]) => [X + dx - w / 2, Y + dy - 10, X + dx + w / 2, Y + dy + 10];
     const inBounds = (b) => b[0] >= minX && b[2] <= maxX && b[1] >= minY && b[3] <= maxY;
-    const hit = (b) => taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
-    const pick = spots.find((p) => { const b = box(p); return inBounds(b) && !hit(b); })
+    const overlaps = (b, list) => list.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    const pick = spots.find((p) => { const b = box(p); return inBounds(b) && !overlaps(b, taken) && !overlaps(b, labelBoxes); })
+      || spots.find((p) => { const b = box(p); return inBounds(b) && !overlaps(b, taken); })
       || spots.find((p) => inBounds(box(p)))
       || spots[0];
     taken.push(box(pick));
